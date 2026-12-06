@@ -1,6 +1,7 @@
 package kwh.cofshop.order.repository;
 
 import jakarta.persistence.LockModeType;
+import kwh.cofshop.global.retry.ScheduledRetryTask;
 import kwh.cofshop.order.domain.OrderRefundRequestStatus;
 import kwh.cofshop.order.domain.OrderState;
 import kwh.cofshop.order.domain.Order;
@@ -30,15 +31,25 @@ public interface OrderRepository extends JpaRepository<Order, Long>, OrderReposi
     @Query("SELECT o FROM Order o WHERE o.id = :orderId AND o.member.id = :memberId")
     Optional<Order> findByIdAndMemberIdWithLock(@Param("orderId") Long orderId, @Param("memberId") Long memberId);
 
+    // 실패 기록이 있는 주문은 다음 시도 시각이 지났고 한도 전인 경우만 다시 고른다
     @Query("""
             SELECT o.id
             FROM Order o
             WHERE o.orderState IN :states
               AND o.orderDate <= :deadline
+              AND NOT EXISTS (
+                  SELECT 1 FROM ScheduledRetry r
+                  WHERE r.taskType = :retryTask
+                    AND r.targetId = o.id
+                    AND (r.nextRetryAt > :now OR r.failureCount >= :maxAttempts)
+              )
             ORDER BY o.orderDate ASC
             """)
     List<Long> findStaleOrderIdsForAutoCancel(@Param("states") List<OrderState> states,
                                                @Param("deadline") LocalDateTime deadline,
+                                               @Param("retryTask") ScheduledRetryTask retryTask,
+                                               @Param("now") LocalDateTime now,
+                                               @Param("maxAttempts") int maxAttempts,
                                                Pageable pageable);
 
     @Query("""
@@ -53,6 +64,29 @@ public interface OrderRepository extends JpaRepository<Order, Long>, OrderReposi
                                                  @Param("states") List<OrderState> states,
                                                  @Param("approvedBefore") LocalDateTime approvedBefore,
                                                  Pageable pageable);
+
+    // 스케줄러 재시도용. 실패 기록이 있는 건은 다음 시도 시각이 지났고 한도 전인 경우만 고른다
+    @Query("""
+            SELECT o.id
+            FROM Order o
+            WHERE o.refundRequestStatus = :refundStatus
+              AND o.orderState IN :states
+              AND o.refundProcessedAt <= :approvedBefore
+              AND NOT EXISTS (
+                  SELECT 1 FROM ScheduledRetry r
+                  WHERE r.taskType = :retryTask
+                    AND r.targetId = o.id
+                    AND (r.nextRetryAt > :now OR r.failureCount >= :maxAttempts)
+              )
+            ORDER BY o.refundProcessedAt ASC
+            """)
+    List<Long> findRetryDueApprovedRefundOrderIds(@Param("refundStatus") OrderRefundRequestStatus refundStatus,
+                                                  @Param("states") List<OrderState> states,
+                                                  @Param("approvedBefore") LocalDateTime approvedBefore,
+                                                  @Param("retryTask") ScheduledRetryTask retryTask,
+                                                  @Param("now") LocalDateTime now,
+                                                  @Param("maxAttempts") int maxAttempts,
+                                                  Pageable pageable);
 
     @Query("""
             SELECT COUNT(o)

@@ -284,6 +284,11 @@ class CartItemServiceTest {
         CartItemRequestDto requestDto = new CartItemRequestDto();
         requestDto.setOptionId(100L);
         requestDto.setQuantity(5);
+        requestDto.setItemId(999L);
+        assertThatThrownBy(() -> cartItemService.changeQuantity(1L, requestDto))
+                .isInstanceOf(BusinessException.class);
+        assertThat(cartItem.getQuantity()).isEqualTo(1);
+        requestDto.setItemId(item.getId());
 
         cartItemService.changeQuantity(1L, requestDto);
 

@@ -16,6 +16,14 @@ public interface CartRepository extends JpaRepository<Cart, Long>, CartRepositor
 
     Optional<Cart> findByMemberId(Long memberId);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = """
+            INSERT INTO cart (member_id)
+            SELECT m.member_id FROM member m WHERE m.member_id = :memberId
+            ON DUPLICATE KEY UPDATE cart_id = cart_id
+            """, nativeQuery = true)
+    void ensureCartExists(@Param("memberId") Long memberId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Cart c WHERE c.member.id = :memberId")
     Optional<Cart> findByMemberIdWithLock(@Param("memberId") Long memberId);

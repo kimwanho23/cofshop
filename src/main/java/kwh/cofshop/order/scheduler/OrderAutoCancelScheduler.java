@@ -1,6 +1,9 @@
 package kwh.cofshop.order.scheduler;
 
 import kwh.cofshop.global.annotation.DistributedLock;
+import kwh.cofshop.global.retry.ScheduledRetryPolicy;
+import kwh.cofshop.global.retry.ScheduledRetryService;
+import kwh.cofshop.global.retry.ScheduledRetryTask;
 import kwh.cofshop.order.api.OrderPaymentReconcilePort;
 import kwh.cofshop.order.domain.OrderState;
 import kwh.cofshop.order.repository.OrderRepository;
@@ -27,6 +30,8 @@ public class OrderAutoCancelScheduler {
     private final OrderRepository orderRepository;
     private final OrderService orderService;
     private final OrderPaymentReconcilePort orderPaymentReconcilePort;
+    private final ScheduledRetryService scheduledRetryService;
+    private final ScheduledRetryPolicy scheduledRetryPolicy;
 
     @Value("${order.auto-cancel.timeout-minutes:30}")
     private long timeoutMinutes;
@@ -43,11 +48,16 @@ public class OrderAutoCancelScheduler {
     public void autoCancelStaleOrders() {
         long safeTimeoutMinutes = Math.max(timeoutMinutes, 1L);
         int safeBatchSize = Math.max(batchSize, 1);
-        LocalDateTime deadline = LocalDateTime.now().minusMinutes(safeTimeoutMinutes);
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime deadline = now.minusMinutes(safeTimeoutMinutes);
 
+        // 실패한 주문은 다음 시도 시각까지 빠지므로 지속 실패 건이 배치를 채워도 뒤 주문이 조회된다
         List<Long> staleOrderIds = orderRepository.findStaleOrderIdsForAutoCancel(
                 AUTO_CANCEL_STATES,
                 deadline,
+                ScheduledRetryTask.ORDER_AUTO_CANCEL,
+                now,
+                scheduledRetryPolicy.maxAttempts(),
                 PageRequest.of(0, safeBatchSize)
         );
         if (staleOrderIds.isEmpty()) {
@@ -55,19 +65,40 @@ public class OrderAutoCancelScheduler {
         }
 
         int cancelledCount = 0;
+        int failedCount = 0;
         for (Long orderId : staleOrderIds) {
             try {
-                // 실패하면 결제 여부를 모르는 채로 취소하지 않고 다음 실행으로 넘김
+                // 실패하면 결제 여부를 모르는 채로 취소하지 않고 다음 시도 시각까지 보류
                 orderPaymentReconcilePort.reconcileBeforeCancel(orderId);
                 if (orderService.autoCancelStaleUnpaidOrder(orderId, deadline)) {
                     cancelledCount++;
                 }
             } catch (Exception e) {
+                failedCount++;
                 log.error("[OrderAutoCancel] 주문 자동 취소 실패 orderId={}", orderId, e);
+                recordFailure(orderId, e);
+                continue;
             }
+            clearFailure(orderId);
         }
 
-        log.info("[OrderAutoCancel] 실행 완료 - candidates={}, cancelled={}",
-                staleOrderIds.size(), cancelledCount);
+        log.info("[OrderAutoCancel] 실행 완료 - candidates={}, cancelled={}, failed={}",
+                staleOrderIds.size(), cancelledCount, failedCount);
+    }
+
+    private void recordFailure(Long orderId, Exception cause) {
+        try {
+            scheduledRetryService.recordFailure(ScheduledRetryTask.ORDER_AUTO_CANCEL, orderId, cause);
+        } catch (RuntimeException e) {
+            log.error("[OrderAutoCancel] 실패 기록 저장 실패 orderId={}", orderId, e);
+        }
+    }
+
+    private void clearFailure(Long orderId) {
+        try {
+            scheduledRetryService.clear(ScheduledRetryTask.ORDER_AUTO_CANCEL, orderId);
+        } catch (RuntimeException e) {
+            log.warn("[OrderAutoCancel] 실패 기록 정리 실패 orderId={}", orderId, e);
+        }
     }
 }

@@ -15,7 +15,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.Optional;
 
@@ -81,13 +80,13 @@ class CartServiceTest {
 
         when(cartRepository.findByMemberId(1L)).thenReturn(Optional.empty());
         when(memberReadPort.getById(1L)).thenReturn(member);
-        when(cartRepository.save(any(Cart.class))).thenReturn(savedCart);
+        when(cartRepository.findByMemberIdWithLock(1L)).thenReturn(Optional.of(savedCart));
         when(cartMapper.toResponseDto(savedCart)).thenReturn(responseDto);
 
         CartResponseDto result = cartService.createCart(1L);
 
         assertThat(result).isSameAs(responseDto);
-        verify(cartRepository).save(any(Cart.class));
+        verify(cartRepository).ensureCartExists(1L);
     }
 
     @Test
@@ -97,17 +96,15 @@ class CartServiceTest {
         Cart existingCart = new Cart(member);
         CartResponseDto responseDto = new CartResponseDto();
 
-        when(cartRepository.findByMemberId(1L))
-                .thenReturn(Optional.empty())
-                .thenReturn(Optional.of(existingCart));
+        when(cartRepository.findByMemberId(1L)).thenReturn(Optional.empty());
         when(memberReadPort.getById(1L)).thenReturn(member);
-        when(cartRepository.save(any(Cart.class))).thenThrow(new DataIntegrityViolationException("duplicate"));
+        when(cartRepository.findByMemberIdWithLock(1L)).thenReturn(Optional.of(existingCart));
         when(cartMapper.toResponseDto(existingCart)).thenReturn(responseDto);
 
         CartResponseDto result = cartService.createCart(1L);
 
         assertThat(result).isSameAs(responseDto);
-        verify(cartRepository).save(any(Cart.class));
+        verify(cartRepository).ensureCartExists(1L);
     }
 
     @Test

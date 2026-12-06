@@ -10,6 +10,7 @@
                 "global::annotation",
                 "global::domain",
                 "global::exception",
+                "global::retry",
                 "global::errorcodes"
         }
 )

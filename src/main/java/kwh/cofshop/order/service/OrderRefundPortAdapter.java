@@ -1,5 +1,7 @@
 package kwh.cofshop.order.service;
 
+import kwh.cofshop.global.retry.ScheduledRetryPolicy;
+import kwh.cofshop.global.retry.ScheduledRetryTask;
 import kwh.cofshop.global.annotation.DistributedLock;
 import kwh.cofshop.global.exception.BusinessException;
 import kwh.cofshop.global.exception.errorcodes.BusinessErrorCode;
@@ -30,6 +32,7 @@ class OrderRefundPortAdapter implements OrderRefundPort {
 
     private final OrderRepository orderRepository;
     private final OrderService orderService;
+    private final ScheduledRetryPolicy scheduledRetryPolicy;
 
     @Override
     @Transactional(readOnly = true)
@@ -57,6 +60,20 @@ class OrderRefundPortAdapter implements OrderRefundPort {
                 OrderRefundRequestStatus.APPROVED,
                 REFUND_UNFINISHED_STATES,
                 approvedBefore,
+                PageRequest.of(0, limit)
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findRetryDueApprovedRefundOrderIds(LocalDateTime approvedBefore, LocalDateTime now, int limit) {
+        return orderRepository.findRetryDueApprovedRefundOrderIds(
+                OrderRefundRequestStatus.APPROVED,
+                REFUND_UNFINISHED_STATES,
+                approvedBefore,
+                ScheduledRetryTask.APPROVED_REFUND,
+                now,
+                scheduledRetryPolicy.maxAttempts(),
                 PageRequest.of(0, limit)
         );
     }

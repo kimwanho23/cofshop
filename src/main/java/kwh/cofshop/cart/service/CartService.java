@@ -9,8 +9,6 @@ import kwh.cofshop.global.annotation.DistributedLock;
 import kwh.cofshop.global.exception.BusinessException;
 import kwh.cofshop.global.exception.errorcodes.BusinessErrorCode;
 import kwh.cofshop.member.api.MemberReadPort;
-import kwh.cofshop.member.domain.Member;
-import org.springframework.dao.DataIntegrityViolationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,12 +30,10 @@ public class CartService {
     public CartResponseDto createCart(Long memberId) {
         Cart cart = cartRepository.findByMemberId(memberId).orElse(null);
         if (cart == null) {
-            Member member = memberReadPort.getById(memberId);
-            try {
-                cart = cartRepository.save(new Cart(member));
-            } catch (DataIntegrityViolationException e) {
-                cart = cartRepository.findByMemberId(memberId).orElseThrow(() -> e);
-            }
+            memberReadPort.getById(memberId);
+            cartRepository.ensureCartExists(memberId);
+            cart = cartRepository.findByMemberIdWithLock(memberId)
+                    .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
         }
         return cartMapper.toResponseDto(cart);
     }

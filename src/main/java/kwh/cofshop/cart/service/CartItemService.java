@@ -38,6 +38,7 @@ public class CartItemService {
     public CartItemResponseDto addCartItem(CartItemRequestDto cartItemRequestDto, Long memberId) {
         validateQuantity(cartItemRequestDto.getQuantity());
 
+        cartRepository.ensureCartExists(memberId);
         Cart cart = cartRepository.findByMemberIdWithLock(memberId)
                 .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
 
@@ -105,14 +106,19 @@ public class CartItemService {
         CartItem cartItem = cartItemRepository.findByCartIdAndItemOptionId(cart.getId(), cartItemRequestDto.getOptionId())
                 .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_OPTION_NOT_FOUND));
 
+        if (!cartItem.getItem().getId().equals(cartItemRequestDto.getItemId())) {
+            throw new BusinessException(BusinessErrorCode.ITEM_OPTION_NOT_FOUND);
+        }
         cartItem.changeQuantity(cartItemRequestDto.getQuantity());
     }
 
     // 회원 장바구니 조회 ( 장바구니에 있는 물건 )
-    @Transactional(readOnly = true)
+    @Transactional
     public List<CartItemResponseDto> getCartItemsByMemberId(Long memberId) {
         if (!cartRepository.existsByMemberId(memberId)) {
-            throw new BusinessException(BusinessErrorCode.CART_NOT_FOUND);
+            cartRepository.ensureCartExists(memberId);
+            cartRepository.findByMemberIdWithLock(memberId)
+                    .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
         }
         return cartItemRepository.findCartItemsByMemberId(memberId);
     }
@@ -128,10 +134,12 @@ public class CartItemService {
 
 
     // 장바구니 금액 계산
-    @Transactional(readOnly = true)
+    @Transactional
     public int calculateTotalPrice(Long memberId) {
         if (!cartRepository.existsByMemberId(memberId)) {
-            throw new BusinessException(BusinessErrorCode.CART_NOT_FOUND);
+            cartRepository.ensureCartExists(memberId);
+            cartRepository.findByMemberIdWithLock(memberId)
+                    .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
         }
 
         Long totalPrice = cartItemRepository.sumTotalPriceByMemberId(memberId);
