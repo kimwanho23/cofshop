@@ -6,6 +6,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import java.util.concurrent.CompletableFuture;
+
 // 스캔 대상에 @ConditionalOnMissingBean을 쓰면 자기 자신이 조회되어 등록이 취소되므로 프로퍼티로 분기
 @Component
 @ConditionalOnProperty(name = "coupon.rabbit.enabled", havingValue = "false", matchIfMissing = true)
@@ -13,8 +15,9 @@ import org.springframework.stereotype.Component;
 public class LoggingCouponIssueEventPublisher implements CouponIssueEventPublisher {
 
     @Override
-    public void publish(CouponIssueEventMessage message) {
+    public CompletableFuture<Void> publish(CouponIssueEventMessage message) {
         log.info("[CouponOutbox] publish placeholder eventId={}, memberCouponId={}, memberId={}, couponId={}",
                 message.outboxEventId(), message.memberCouponId(), message.memberId(), message.couponId());
+        return CompletableFuture.completedFuture(null);
     }
 }

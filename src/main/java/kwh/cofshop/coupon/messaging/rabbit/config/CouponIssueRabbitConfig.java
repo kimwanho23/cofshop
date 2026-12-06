@@ -5,8 +5,11 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +17,27 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @ConditionalOnProperty(name = "coupon.rabbit.enabled", havingValue = "true")
 public class CouponIssueRabbitConfig {
+
+    /**
+     * outbox는 브로커 확인을 받은 이벤트만 발행 완료로 기록한다.
+     * 환경별 설정 파일에 의존하지 않도록 confirm(correlated), returns, mandatory를 여기서 강제한다.
+     */
+    @Bean
+    public static BeanPostProcessor couponIssuePublisherConfirmPostProcessor() {
+        return new BeanPostProcessor() {
+            @Override
+            public Object postProcessBeforeInitialization(Object bean, String beanName) {
+                if (bean instanceof CachingConnectionFactory connectionFactory) {
+                    connectionFactory.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.CORRELATED);
+                    connectionFactory.setPublisherReturns(true);
+                }
+                if (bean instanceof RabbitTemplate rabbitTemplate) {
+                    rabbitTemplate.setMandatory(true);
+                }
+                return bean;
+            }
+        };
+    }
 
     @Bean(name = "couponIssueExchange")
     public DirectExchange couponIssueExchange(

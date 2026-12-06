@@ -21,7 +21,8 @@ import java.time.LocalDateTime;
 @Table(
         name = "coupon_issue_outbox",
         indexes = {
-                @Index(name = "idx_coupon_outbox_status_id", columnList = "status,coupon_issue_outbox_id")
+                @Index(name = "idx_coupon_outbox_status_id", columnList = "status,coupon_issue_outbox_id"),
+                @Index(name = "idx_coupon_outbox_attempt_token", columnList = "attempt_token")
         }
 )
 @Getter
@@ -57,6 +58,14 @@ public class CouponIssueOutboxEvent extends BaseTimeEntity {
 
     private LocalDateTime publishedAt;
 
+    // 발행을 선점한 시도의 식별자. 이 값이 같은 시도만 결과를 기록할 수 있다
+    @Column(name = "attempt_token", length = 36)
+    private String attemptToken;
+
+    // 선점 만료 시각. 발행 중 프로세스가 종료돼도 이 시각이 지나면 다른 시도가 다시 선점한다
+    @Column(name = "lease_expires_at")
+    private LocalDateTime leaseExpiresAt;
+
     @Builder
     private CouponIssueOutboxEvent(Long id,
                                    Long memberCouponId,
@@ -66,7 +75,9 @@ public class CouponIssueOutboxEvent extends BaseTimeEntity {
                                    String payload,
                                    int retryCount,
                                    String lastError,
-                                   LocalDateTime publishedAt) {
+                                   LocalDateTime publishedAt,
+                                   String attemptToken,
+                                   LocalDateTime leaseExpiresAt) {
         this.id = id;
         this.memberCouponId = memberCouponId;
         this.memberId = memberId;
@@ -76,6 +87,8 @@ public class CouponIssueOutboxEvent extends BaseTimeEntity {
         this.retryCount = retryCount;
         this.lastError = lastError;
         this.publishedAt = publishedAt;
+        this.attemptToken = attemptToken;
+        this.leaseExpiresAt = leaseExpiresAt;
     }
 
     public static CouponIssueOutboxEvent pending(Long memberCouponId, Long memberId, Long couponId, String payload) {
@@ -89,29 +102,5 @@ public class CouponIssueOutboxEvent extends BaseTimeEntity {
                 .lastError(null)
                 .publishedAt(null)
                 .build();
-    }
-
-    public void markSent() {
-        this.status = CouponIssueOutboxStatus.SENT;
-        this.publishedAt = LocalDateTime.now();
-        this.lastError = null;
-    }
-
-    public void markFailed(String errorMessage, int maxRetryCount) {
-        this.retryCount += 1;
-        this.lastError = truncate(errorMessage);
-        if (this.retryCount >= maxRetryCount) {
-            this.status = CouponIssueOutboxStatus.FAILED;
-        }
-    }
-
-    private String truncate(String value) {
-        if (value == null) {
-            return null;
-        }
-        if (value.length() <= 500) {
-            return value;
-        }
-        return value.substring(0, 500);
     }
 }
