@@ -34,6 +34,12 @@ class TempUploadFileServiceTest {
     @Mock
     private TempUploadFileRepository tempUploadFileRepository;
 
+    @Mock
+    private kwh.cofshop.global.retry.ScheduledRetryService scheduledRetryService;
+
+    @Mock
+    private kwh.cofshop.global.retry.ScheduledRetryPolicy scheduledRetryPolicy;
+
     @InjectMocks
     private TempUploadFileService tempUploadFileService;
 
@@ -100,13 +106,13 @@ class TempUploadFileServiceTest {
                 .expiresAt(LocalDateTime.now().minusMinutes(1))
                 .build();
 
-        when(tempUploadFileRepository.findByExpiresAtBeforeOrderByExpiresAtAsc(any(LocalDateTime.class), any(Pageable.class)))
+        when(tempUploadFileRepository.findCleanupTargets(any(LocalDateTime.class), any(), org.mockito.ArgumentMatchers.anyInt(), any(Pageable.class)))
                 .thenReturn(List.of(expired));
 
         tempUploadFileService.cleanupExpiredTempFiles();
 
         verify(fileStore).deleteFile("temp-store.jpg");
-        verify(tempUploadFileRepository).deleteAllInBatch(List.of(expired));
+        verify(tempUploadFileRepository).deleteById(expired.getId());
     }
 
     @Test
@@ -119,12 +125,13 @@ class TempUploadFileServiceTest {
                 .expiresAt(LocalDateTime.now().minusMinutes(1))
                 .build();
 
-        when(tempUploadFileRepository.findByExpiresAtBeforeOrderByExpiresAtAsc(any(LocalDateTime.class), any(Pageable.class)))
+        when(tempUploadFileRepository.findCleanupTargets(any(LocalDateTime.class), any(), org.mockito.ArgumentMatchers.anyInt(), any(Pageable.class)))
                 .thenReturn(List.of(expired));
         org.mockito.Mockito.doThrow(new RuntimeException("delete failed")).when(fileStore).deleteFile("temp-store.jpg");
 
         tempUploadFileService.cleanupExpiredTempFiles();
 
-        verify(tempUploadFileRepository, org.mockito.Mockito.never()).deleteAllInBatch(anyList());
+        verify(tempUploadFileRepository, org.mockito.Mockito.never()).deleteById(any());
+        verify(scheduledRetryService).recordFailure(org.mockito.ArgumentMatchers.eq(kwh.cofshop.global.retry.ScheduledRetryTask.TEMP_FILE_CLEANUP), any(), any());
     }
 }

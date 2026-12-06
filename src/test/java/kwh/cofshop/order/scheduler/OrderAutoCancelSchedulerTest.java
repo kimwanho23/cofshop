@@ -35,6 +35,12 @@ class OrderAutoCancelSchedulerTest {
     @Mock
     private kwh.cofshop.order.api.OrderPaymentReconcilePort orderPaymentReconcilePort;
 
+    @Mock
+    private kwh.cofshop.global.retry.ScheduledRetryService scheduledRetryService;
+
+    @Mock
+    private kwh.cofshop.global.retry.ScheduledRetryPolicy scheduledRetryPolicy;
+
     @InjectMocks
     private OrderAutoCancelScheduler scheduler;
 
@@ -43,7 +49,7 @@ class OrderAutoCancelSchedulerTest {
     void autoCancelStaleOrders_skipsWhenPgLookupFails() {
         ReflectionTestUtils.setField(scheduler, "timeoutMinutes", 30L);
         ReflectionTestUtils.setField(scheduler, "batchSize", 2);
-        when(orderRepository.findStaleOrderIdsForAutoCancel(any(), any(), any(Pageable.class)))
+        when(orderRepository.findStaleOrderIdsForAutoCancel(any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(Pageable.class)))
                 .thenReturn(List.of(10L, 20L));
         org.mockito.Mockito.doThrow(new RuntimeException("pg down"))
                 .when(orderPaymentReconcilePort).reconcileBeforeCancel(10L);
@@ -52,6 +58,8 @@ class OrderAutoCancelSchedulerTest {
 
         verify(orderService, org.mockito.Mockito.never()).autoCancelStaleUnpaidOrder(eq(10L), any(LocalDateTime.class));
         verify(orderService).autoCancelStaleUnpaidOrder(eq(20L), any(LocalDateTime.class));
+        verify(scheduledRetryService).recordFailure(eq(kwh.cofshop.global.retry.ScheduledRetryTask.ORDER_AUTO_CANCEL), eq(10L), any());
+        verify(scheduledRetryService).clear(kwh.cofshop.global.retry.ScheduledRetryTask.ORDER_AUTO_CANCEL, 20L);
     }
 
     @Test
@@ -59,7 +67,7 @@ class OrderAutoCancelSchedulerTest {
     void autoCancelStaleOrders_noCandidates() {
         ReflectionTestUtils.setField(scheduler, "timeoutMinutes", 30L);
         ReflectionTestUtils.setField(scheduler, "batchSize", 100);
-        when(orderRepository.findStaleOrderIdsForAutoCancel(any(), any(), any(Pageable.class)))
+        when(orderRepository.findStaleOrderIdsForAutoCancel(any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(Pageable.class)))
                 .thenReturn(List.of());
 
         scheduler.autoCancelStaleOrders();
@@ -72,7 +80,7 @@ class OrderAutoCancelSchedulerTest {
     void autoCancelStaleOrders_processCandidates() {
         ReflectionTestUtils.setField(scheduler, "timeoutMinutes", 30L);
         ReflectionTestUtils.setField(scheduler, "batchSize", 2);
-        when(orderRepository.findStaleOrderIdsForAutoCancel(any(), any(), any(Pageable.class)))
+        when(orderRepository.findStaleOrderIdsForAutoCancel(any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(Pageable.class)))
                 .thenReturn(List.of(10L, 20L));
         when(orderService.autoCancelStaleUnpaidOrder(eq(10L), any(LocalDateTime.class))).thenReturn(true);
         when(orderService.autoCancelStaleUnpaidOrder(eq(20L), any(LocalDateTime.class))).thenReturn(false);
@@ -89,6 +97,9 @@ class OrderAutoCancelSchedulerTest {
         verify(orderRepository).findStaleOrderIdsForAutoCancel(
                 stateCaptor.capture(),
                 eq(deadlineCaptor.getValue()),
+                eq(kwh.cofshop.global.retry.ScheduledRetryTask.ORDER_AUTO_CANCEL),
+                any(LocalDateTime.class),
+                org.mockito.ArgumentMatchers.anyInt(),
                 any(Pageable.class)
         );
         assertThat(stateCaptor.getValue())

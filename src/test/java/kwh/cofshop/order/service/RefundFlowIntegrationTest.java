@@ -93,7 +93,7 @@ class RefundFlowIntegrationTest {
                 orderPaymentStatusPort,
                 eventPublisher
         );
-        OrderRefundPort orderRefundPort = new OrderRefundPortAdapter(orderRepository, orderService);
+        OrderRefundPort orderRefundPort = new OrderRefundPortAdapter(orderRepository, orderService, new kwh.cofshop.global.retry.ScheduledRetryPolicy(60, 3600, 10));
         paymentRefundTxService = new PaymentRefundTxService(
                 paymentEntityRepository,
                 orderRefundPort,

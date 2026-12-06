@@ -28,6 +28,9 @@ class ApprovedRefundRetrySchedulerTest {
     @Mock
     private ApprovedRefundExecutor approvedRefundExecutor;
 
+    @Mock
+    private kwh.cofshop.global.retry.ScheduledRetryService scheduledRetryService;
+
     @InjectMocks
     private ApprovedRefundRetryScheduler scheduler;
 
@@ -36,12 +39,14 @@ class ApprovedRefundRetrySchedulerTest {
     void retryApprovedRefunds_continuesAfterFailure() {
         ReflectionTestUtils.setField(scheduler, "graceMinutes", 5L);
         ReflectionTestUtils.setField(scheduler, "batchSize", 20);
-        when(orderRefundPort.findPendingApprovedRefundOrderIds(any(LocalDateTime.class), eq(20)))
+        when(orderRefundPort.findRetryDueApprovedRefundOrderIds(any(LocalDateTime.class), any(LocalDateTime.class), eq(20)))
                 .thenReturn(List.of(1L, 2L));
         doThrow(new RuntimeException("pg down")).when(approvedRefundExecutor).execute(1L);
 
         scheduler.retryApprovedRefunds();
 
         verify(approvedRefundExecutor).execute(2L);
+        verify(scheduledRetryService).recordFailure(eq(kwh.cofshop.global.retry.ScheduledRetryTask.APPROVED_REFUND), eq(1L), any());
+        verify(scheduledRetryService).clear(kwh.cofshop.global.retry.ScheduledRetryTask.APPROVED_REFUND, 2L);
     }
 }

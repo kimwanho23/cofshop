@@ -69,10 +69,10 @@ public class SecurityConfig {
                         // 운영 엔드포인트는 외부에 공개하지 않는 관리 포트(management.server.port)로만 제공
                         .requestMatchers("/actuator/health/**", "/actuator/prometheus").permitAll()
                         .requestMatchers("/api/members/signup", "/", "/api/item/search", "/payments/sample",
-                                "/api/reviews/**", "/api/auth/login", "/api/auth/reissue", "/api/auth/logout", "/api/auth/csrf",
+                                "/api/auth/login", "/api/auth/reissue", "/api/auth/logout", "/api/auth/csrf",
                                 "/swagger-ui/**", "/swagger-resources/**", "/v3/api-docs/**").permitAll()
                         // 비로그인 고객도 상품을 볼 수 있음
-                        .requestMatchers(HttpMethod.GET, "/api/item/**", "/api/categories/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reviews/**", "/api/item/**", "/api/categories/**").permitAll()
                         .requestMatchers("/api/**", "/item/**").authenticated()
                         .anyRequest().authenticated())
                 .exceptionHandling(exceptions -> exceptions

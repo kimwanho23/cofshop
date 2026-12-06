@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -36,12 +37,7 @@ public class StatisticsService {
 
     // 최근 7일간 인기 상품
     public List<TopItemResponseDto> getTopItemsLast7Days() {
-        List<TopItemResponseDto> cachedTopItems = getTopItemsLast7DaysFromRedis();
-        if (!cachedTopItems.isEmpty()) {
-            return cachedTopItems;
-        }
-
-        return refreshTopItemsLast7DaysCache();
+        return readCachedTopItems().orElseGet(this::refreshTopItemsLast7DaysCache);
     }
 
     public List<TopItemResponseDto> refreshTopItemsLast7DaysCache() {
@@ -52,17 +48,19 @@ public class StatisticsService {
     }
 
     public List<TopItemResponseDto> getTopItemsLast7DaysFromRedis() {
-        String json = redisTemplate.opsForValue().get(TOP_ITEMS_LAST_7_DAYS_KEY);
-        if (json == null || json.isBlank()) {
-            return List.of();
-        }
+        return readCachedTopItems().orElseGet(List::of);
+    }
 
+    private Optional<List<TopItemResponseDto>> readCachedTopItems() {
         try {
-            return objectMapper.readValue(json, new TypeReference<List<TopItemResponseDto>>() {
-            });
-        } catch (Exception e) {
-            log.warn("[Statistics] Redis 캐시 역직렬화 실패 key={}", TOP_ITEMS_LAST_7_DAYS_KEY, e);
-            return List.of();
+            String json = redisTemplate.opsForValue().get(TOP_ITEMS_LAST_7_DAYS_KEY);
+            if (json == null || json.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.ofNullable(objectMapper.readValue(json, new TypeReference<List<TopItemResponseDto>>() {}));
+        } catch (org.springframework.dao.DataAccessException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.warn("[Statistics] Redis 캐시 읽기 실패 key={}", TOP_ITEMS_LAST_7_DAYS_KEY, e);
+            return Optional.empty();
         }
     }
 

@@ -42,6 +42,27 @@ class StatisticsServiceTest {
     @Mock
     private StatisticsRepository statisticsRepository;
 
+    @Test
+    void cachedEmptyRankingSkipsDatabase() throws JsonProcessingException {
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get("ranking:top_items:last7days")).thenReturn("[]");
+        when(objectMapper.readValue(anyString(), any(TypeReference.class))).thenReturn(List.of());
+
+        assertThat(statisticsService.getTopItemsLast7Days()).isEmpty();
+        verify(statisticsRepository, never()).getTopItemsLast7Days(any());
+    }
+
+    @Test
+    void cacheUnavailableReadsRankingFromDatabase() {
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.get("ranking:top_items:last7days"))
+                .thenThrow(new org.springframework.data.redis.RedisConnectionFailureException("offline"));
+        var ranking = List.of(new TopItemResponseDto(1L, "test", 10L, 1000L, LocalDateTime.now()));
+        when(statisticsRepository.getTopItemsLast7Days(any())).thenReturn(ranking);
+
+        assertThat(statisticsService.getTopItemsLast7Days()).isEqualTo(ranking);
+    }
+
     @InjectMocks
     private StatisticsService statisticsService;
 
