@@ -53,6 +53,9 @@ member.rejoin-block.days=30
 
 coupon.outbox.enabled=true
 coupon.outbox.retention-days=7
+# 브로커 confirm 대기 시간과 발행 선점 유지 시간. 선점은 confirm 대기보다 길게 둔다
+coupon.outbox.confirm-timeout-ms=10000
+coupon.outbox.lease-seconds=60
 coupon.rabbit.enabled=${COUPON_RABBIT_ENABLED:false}
 
 # 운영 엔드포인트는 관리 포트로 분리. 관리 포트를 외부에 공개하지 말 것
