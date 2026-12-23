@@ -203,7 +203,7 @@ class ApplicationIntegrationTest {
         Member buyer = saveMember();
         ItemOption option = saveOption(10);
 
-        OrderResponseDto created = orderService.createInstanceOrder(buyer.getId(), orderRequest(option, 2, null));
+        OrderResponseDto created = orderService.createInstantOrder(buyer.getId(), orderRequest(option, 2, null));
         assertThat(stockOf(option)).isEqualTo(8);
 
         orderService.cancelOrder(buyer.getId(), created.getOrderId(), "단순 변심");
@@ -250,7 +250,7 @@ class ApplicationIntegrationTest {
                 memberRepository.findById(buyer.getId()).orElseThrow().updatePoint(5000));
         ItemOption option = saveOption(10);
 
-        OrderResponseDto created = orderService.createInstanceOrder(buyer.getId(), orderRequest(option, 1, 1000));
+        OrderResponseDto created = orderService.createInstantOrder(buyer.getId(), orderRequest(option, 1, 1000));
         Long orderId = created.getOrderId();
         assertThat(orderRepository.findById(orderId).orElseThrow().getOrderState()).isEqualTo(OrderState.PAID);
 

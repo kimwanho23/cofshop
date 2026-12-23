@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,7 +127,7 @@ public class FileStore {
         if (normalized.startsWith("/")) {
             normalized = normalized.substring(1);
         }
-        java.nio.file.Path path = Paths.get(normalized).getFileName();
+        Path path = Paths.get(normalized).getFileName();
         return path == null ? null : path.toString();
     }
 

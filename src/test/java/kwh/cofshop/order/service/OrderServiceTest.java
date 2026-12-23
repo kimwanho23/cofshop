@@ -85,7 +85,7 @@ class OrderServiceTest {
 
     @Test
     @DisplayName("주문 생성: 전액 할인이면 PG 없이 바로 결제 완료")
-    void createInstanceOrder_freeOrder_paidImmediately() {
+    void createInstantOrder_freeOrder_paidImmediately() {
         Member member = createMember(1L);
         member.restorePoint(5000);
         when(memberReadPort.getByIdWithLock(1L)).thenReturn(member);
@@ -109,7 +109,7 @@ class OrderServiceTest {
         requestDto.setOrderItems(List.of(new OrderItemRequestDto()));
         requestDto.setUsePoint(2200);
 
-        orderService.createInstanceOrder(1L, requestDto);
+        orderService.createInstantOrder(1L, requestDto);
 
         ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(orderCaptor.capture());
@@ -233,7 +233,7 @@ class OrderServiceTest {
 
     @Test
     @DisplayName("주문 생성: 쿠폰/포인트 없음")
-    void createInstanceOrder_noCouponNoPoint() {
+    void createInstantOrder_noCouponNoPoint() {
         Member member = createMember(1L);
         when(memberReadPort.getByIdWithLock(1L)).thenReturn(member);
 
@@ -258,7 +258,7 @@ class OrderServiceTest {
         requestDto.setOrderItems(List.of(new OrderItemRequestDto()));
         requestDto.setUsePoint(0);
 
-        OrderResponseDto result = orderService.createInstanceOrder(1L, requestDto);
+        OrderResponseDto result = orderService.createInstantOrder(1L, requestDto);
 
         assertThat(result).isNotNull();
         ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
@@ -270,7 +270,7 @@ class OrderServiceTest {
 
     @Test
     @DisplayName("주문 생성: 쿠폰/포인트 적용")
-    void createInstanceOrder_withCouponAndPoint() {
+    void createInstantOrder_withCouponAndPoint() {
         Member member = createMember(1L);
         ReflectionTestUtils.setField(member, "point", 200);
         when(memberReadPort.getByIdWithLock(1L)).thenReturn(member);
@@ -301,7 +301,7 @@ class OrderServiceTest {
         requestDto.setMemberCouponId(500L);
         requestDto.setUsePoint(100);
 
-        OrderResponseDto result = orderService.createInstanceOrder(1L, requestDto);
+        OrderResponseDto result = orderService.createInstantOrder(1L, requestDto);
 
         assertThat(result).isNotNull();
         ArgumentCaptor<Order> orderCaptor = ArgumentCaptor.forClass(Order.class);
@@ -314,7 +314,7 @@ class OrderServiceTest {
 
     @Test
     @DisplayName("주문 생성: 요청 포인트가 보유 포인트보다 크면 실패")
-    void createInstanceOrder_usePointExceedsAvailablePoint() {
+    void createInstantOrder_usePointExceedsAvailablePoint() {
         Member member = createMember(1L);
         ReflectionTestUtils.setField(member, "point", 50);
         when(memberReadPort.getByIdWithLock(1L)).thenReturn(member);
@@ -336,7 +336,7 @@ class OrderServiceTest {
         requestDto.setOrderItems(List.of(new OrderItemRequestDto()));
         requestDto.setUsePoint(100);
 
-        assertThatThrownBy(() -> orderService.createInstanceOrder(1L, requestDto))
+        assertThatThrownBy(() -> orderService.createInstantOrder(1L, requestDto))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(BusinessErrorCode.INSUFFICIENT_POINT);
@@ -344,7 +344,7 @@ class OrderServiceTest {
 
     @Test
     @DisplayName("주문 생성: 요청 포인트가 결제 가능 금액을 초과하면 실패")
-    void createInstanceOrder_usePointExceedsPayableAmount() {
+    void createInstantOrder_usePointExceedsPayableAmount() {
         Member member = createMember(1L);
         ReflectionTestUtils.setField(member, "point", 5000);
         when(memberReadPort.getByIdWithLock(1L)).thenReturn(member);
@@ -366,7 +366,7 @@ class OrderServiceTest {
         requestDto.setOrderItems(List.of(new OrderItemRequestDto()));
         requestDto.setUsePoint(2000);
 
-        assertThatThrownBy(() -> orderService.createInstanceOrder(1L, requestDto))
+        assertThatThrownBy(() -> orderService.createInstantOrder(1L, requestDto))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(BusinessErrorCode.INVALID_POINT_OPERATION);
@@ -374,7 +374,7 @@ class OrderServiceTest {
 
     @Test
     @DisplayName("주문 생성: couponId를 memberCouponId로 보내면 쿠폰 조회 실패")
-    void createInstanceOrder_withCouponTemplateId_shouldFail() {
+    void createInstantOrder_withCouponTemplateId_shouldFail() {
         Member member = createMember(1L);
         when(memberReadPort.getByIdWithLock(1L)).thenReturn(member);
 
@@ -398,7 +398,7 @@ class OrderServiceTest {
         requestDto.setOrderItems(List.of(new OrderItemRequestDto()));
         requestDto.setMemberCouponId(10L);
 
-        assertThatThrownBy(() -> orderService.createInstanceOrder(1L, requestDto))
+        assertThatThrownBy(() -> orderService.createInstantOrder(1L, requestDto))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(BusinessErrorCode.COUPON_NOT_AVAILABLE);
@@ -409,7 +409,7 @@ class OrderServiceTest {
 
     @Test
     @DisplayName("주문 생성: 쿠폰 최소 주문 금액 미달이면 실패")
-    void createInstanceOrder_couponMinOrderPriceNotMet() {
+    void createInstantOrder_couponMinOrderPriceNotMet() {
         Member member = createMember(1L);
         when(memberReadPort.getByIdWithLock(1L)).thenReturn(member);
 
@@ -433,7 +433,7 @@ class OrderServiceTest {
         requestDto.setOrderItems(List.of(new OrderItemRequestDto()));
         requestDto.setMemberCouponId(500L);
 
-        assertThatThrownBy(() -> orderService.createInstanceOrder(1L, requestDto))
+        assertThatThrownBy(() -> orderService.createInstantOrder(1L, requestDto))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(BusinessErrorCode.COUPON_NOT_AVAILABLE);
@@ -720,7 +720,7 @@ class OrderServiceTest {
     @Test
     @DisplayName("회원 주문 목록 조회")
     void memberOrders() {
-        when(orderRepository.findOrderListById(anyLong(), any()))
+        when(orderRepository.findOrdersByMemberId(anyLong(), any()))
                 .thenReturn(new PageImpl<>(List.of(new OrderResponseDto()), PageRequest.of(0, 20), 1));
 
         assertThat(orderService.memberOrders(1L, PageRequest.of(0, 20)).getTotalElements()).isEqualTo(1);

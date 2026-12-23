@@ -26,7 +26,7 @@ class CustomAuthenticationEntryPointTest {
     private HandlerExceptionResolver handlerExceptionResolver;
 
     @Test
-    @DisplayName("?몄쬆 ?ㅽ뙣???꾩뿭 ?덉쇅 泥섎━濡??꾩엫?쒕떎")
+    @DisplayName("인증 실패: 전역 예외 처리로 위임")
     void commence_delegatesToHandlerExceptionResolver() throws Exception {
         CustomAuthenticationEntryPoint entryPoint = new CustomAuthenticationEntryPoint(handlerExceptionResolver);
         MockHttpServletRequest request = new MockHttpServletRequest();

@@ -27,16 +27,14 @@ public class StatisticsController {
     @GetMapping("/daily-sales")
     public List<DailySalesResponseDto> getDailySales(
             @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        List<DailySalesResponseDto> dailySales = statisticsService.getDailySales(date);
-        return dailySales;
+        return statisticsService.getDailySales(date);
     }
 
     @Operation(summary = "최근 7일 간 인기상품 조회", description = "최근 7일 동안 많이 팔린 상품과 매출을 10개 조회합니다. 고객용 인기 상품은 /api/item/populars를 사용합니다.")
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/last-7days")
     public List<TopItemResponseDto> getTopItemsLast7Days() {
-        List<TopItemResponseDto> last7Days = statisticsService.getTopItemsLast7Days();
-        return last7Days;
+        return statisticsService.getTopItemsLast7Days();
     }
 
     @Operation(summary = "기간 별 판매량 순으로 상품 조회", description = "기간 별로 팔린 상품들의 정보를 조회합니다.")
@@ -46,8 +44,7 @@ public class StatisticsController {
             @RequestParam("start") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
             @RequestParam("end") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end
     ) {
-        List<DailySalesResponseDto> result = statisticsService.getDailySalesBetween(start, end);
-        return result;
+        return statisticsService.getDailySalesBetween(start, end);
     }
 
 

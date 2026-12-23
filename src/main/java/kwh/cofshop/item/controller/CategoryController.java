@@ -30,24 +30,21 @@ public class CategoryController {
     @Operation(summary = "하위 카테고리 조회", description = "조회 결과")
     @GetMapping("/{categoryId}/children")
     public List<CategoryResponseDto> getCategoryChildren(@PathVariable Long categoryId) {
-        List<CategoryResponseDto> children = categoryService.getCategoryChild(categoryId);
-        return children;
+        return categoryService.getCategoryChild(categoryId);
     }
 
     // 카테고리 경로
     @Operation(summary = "카테고리 경로 목록", description = "상위 카테고리부터 하위 카테고리를 조회합니다.")
     @GetMapping("/{categoryId}/path")
     public List<CategoryPathResponseDto> getCategoryPath(@PathVariable Long categoryId) {
-        List<CategoryPathResponseDto> categoryPath = categoryService.getCategoryPath(categoryId);
-        return categoryPath;
+        return categoryService.getCategoryPath(categoryId);
     }
 
     // 전체 카테고리 목록 (상위 카테고리와 하위 카테고리의 관계가 트리 구조와 유사함)
     @Operation(summary = "전체 카테고리 조회", description = "전체 카테고리를 조회합니다.")
     @GetMapping
     public List<CategoryResponseDto> getAllCategories() {
-        List<CategoryResponseDto> responseDto = categoryService.getAllCategory();
-        return responseDto;
+        return categoryService.getAllCategory();
     }
 
     //////////// @POST
@@ -64,9 +61,6 @@ public class CategoryController {
                 .body(responseDto);
     }
 
-    //////////// @PUT, PATCH
-
-
     //////////// @DELETE
 
     // 카테고리 삭제 (관리자)
@@ -77,6 +71,4 @@ public class CategoryController {
         categoryService.deleteCategory(categoryId);
         return ResponseEntity.noContent().build();
     }
-
-
 }

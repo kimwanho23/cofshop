@@ -13,7 +13,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-// ?멸? 泥섎━ ?꾪꽣
+// Authorization 헤더의 액세스 토큰으로 인증 정보를 채우는 필터
 public class JwtFilter extends OncePerRequestFilter {
 
     public static final String AUTHORIZATION_HEADER = "Authorization";
@@ -43,7 +43,7 @@ public class JwtFilter extends OncePerRequestFilter {
     private String resolveToken(HttpServletRequest request) {
         String bearerToken = request.getHeader(AUTHORIZATION_HEADER);
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith(BEARER_PREFIX)) {
-            return bearerToken.substring(BEARER_PREFIX.length()); // Bearer ?댄썑濡??섎씪??媛?몄삤湲?
+            return bearerToken.substring(BEARER_PREFIX.length());
         }
         return null;
     }

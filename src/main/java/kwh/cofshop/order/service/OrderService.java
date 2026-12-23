@@ -50,7 +50,7 @@ public class OrderService {
     private final MemberPointPort memberPointPort;
     private final CouponApi couponApi;
 
-    // 쿠폰 할인 정책
+    // 결제 상태 확인
     private final OrderPaymentStatusPort orderPaymentStatusPort;
 
     private final ApplicationEventPublisher eventPublisher;
@@ -58,7 +58,7 @@ public class OrderService {
     // 바로구매 로직
     @DistributedLock(keyName = "'order:create:' + #memberId")
     @Transactional
-    public OrderResponseDto createInstanceOrder(Long memberId, OrderRequestDto orderRequestDto) {
+    public OrderResponseDto createInstantOrder(Long memberId, OrderRequestDto orderRequestDto) {
         Member member = memberReadPort.getByIdWithLock(memberId);
 
         // 옵션 조회
@@ -93,8 +93,7 @@ public class OrderService {
 
         // 저장 및 반환
         return orderMapper.toResponseDto(orderRepository.save(order));
-    } // 주문 생성을 위한 기틀
-
+    }
 
     @DistributedLock(keyName = "'order:' + #orderId")
     @Transactional // 주문 취소
@@ -181,8 +180,8 @@ public class OrderService {
 
     // 멤버의 주문 목록
     @Transactional(readOnly = true)
-    public Page<OrderResponseDto> memberOrders(Long id, Pageable pageable) {
-        return orderRepository.findOrderListById(id, pageable);
+    public Page<OrderResponseDto> memberOrders(Long memberId, Pageable pageable) {
+        return orderRepository.findOrdersByMemberId(memberId, pageable);
     }
 
     // 모든 주문 리스트 보기

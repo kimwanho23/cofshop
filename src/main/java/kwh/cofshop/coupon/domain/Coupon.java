@@ -43,7 +43,7 @@ public class Coupon {
     private LocalDate validFrom; // 쿠폰 유효 시작일
 
     @Column(nullable = false)
-    private LocalDate validTo; // 쿠폰 유효 종료일 (null 가능)
+    private LocalDate validTo; // 쿠폰 유효 종료일
 
     @Builder
     public Coupon(Long id, String name, Integer minOrderPrice, int discountValue, Integer maxDiscount,

@@ -1,6 +1,7 @@
 package kwh.cofshop.argumentresolver;
 
 import kwh.cofshop.global.exception.BadRequestException;
+import jakarta.servlet.http.HttpServletRequest;
 import kwh.cofshop.global.annotation.LoginMember;
 import kwh.cofshop.global.exception.UnauthorizedRequestException;
 import kwh.cofshop.global.exception.errorcodes.BadRequestErrorCode;
@@ -82,7 +83,7 @@ public class LoginMemberArgumentResolver implements HandlerMethodArgumentResolve
     }
 
     private String resolveToken(NativeWebRequest webRequest) {
-        jakarta.servlet.http.HttpServletRequest request = webRequest.getNativeRequest(jakarta.servlet.http.HttpServletRequest.class);
+        HttpServletRequest request = webRequest.getNativeRequest(HttpServletRequest.class);
         if (request == null) {
             return null;
         }

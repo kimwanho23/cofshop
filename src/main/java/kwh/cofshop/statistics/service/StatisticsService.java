@@ -1,5 +1,6 @@
 package kwh.cofshop.statistics.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import kwh.cofshop.global.exception.BadRequestException;
@@ -9,6 +10,7 @@ import kwh.cofshop.statistics.dto.TopItemResponseDto;
 import kwh.cofshop.statistics.repository.StatisticsRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -58,7 +60,7 @@ public class StatisticsService {
                 return Optional.empty();
             }
             return Optional.ofNullable(objectMapper.readValue(json, new TypeReference<List<TopItemResponseDto>>() {}));
-        } catch (org.springframework.dao.DataAccessException | com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (DataAccessException | JsonProcessingException e) {
             log.warn("[Statistics] Redis 캐시 읽기 실패 key={}", TOP_ITEMS_LAST_7_DAYS_KEY, e);
             return Optional.empty();
         }

@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import kwh.cofshop.cart.domain.Cart;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -15,7 +16,7 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
 
     Optional<Cart> findByMemberId(Long memberId);
 
-    @org.springframework.data.jpa.repository.Modifying
+    @Modifying
     @Query(value = """
             INSERT INTO cart (member_id)
             SELECT m.member_id FROM member m WHERE m.member_id = :memberId

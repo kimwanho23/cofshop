@@ -17,7 +17,7 @@ public class ItemCategoryRepositoryImpl implements ItemCategoryRepositoryCustom 
     @Override
     public void deleteByItemIdAndCategoryIds(Long itemId, List<Long> categoryIds) {
         QItemCategory itemCategory = QItemCategory.itemCategory;
-        if (categoryIds == null || categoryIds.isEmpty()) return; // ?덉쇅 泥섎━
+        if (categoryIds == null || categoryIds.isEmpty()) return;
 
         queryFactory
                 .delete(itemCategory)

@@ -90,7 +90,7 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
         );
         response.setStatus(HttpServletResponse.SC_OK);
 
-        MemberLoginEvent memberLoginHistoryDto = MemberLoginEvent
+        MemberLoginEvent loginEvent = MemberLoginEvent
                 .builder()
                 .loginDt(LocalDateTime.now())
                 .device(truncateDevice(request.getHeader("User-Agent")))
@@ -98,9 +98,9 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
                 .memberId(customUserDetails.getId())
                 .build();
 
-        applicationEventPublisher.publishEvent(memberLoginHistoryDto);
+        applicationEventPublisher.publishEvent(loginEvent);
 
-        LoginResponseDto tokenResponse = LoginResponseDto.builder()
+        LoginResponseDto loginResponse = LoginResponseDto.builder()
                 .accessToken(token.getAccessToken())
                 .memberId(customUserDetails.getId())
                 .email(customUserDetails.getEmail())
@@ -109,7 +109,7 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write(objectMapper.writeValueAsString(tokenResponse));
+        response.getWriter().write(objectMapper.writeValueAsString(loginResponse));
     }
 
     // 긴 User-Agent로 컬럼 길이를 넘겨 로그인 이력을 남기지 않는 일을 막음

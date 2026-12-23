@@ -178,7 +178,7 @@ public class Order extends BaseTimeEntity {
         if (this.getOrderState() != OrderState.WAITING_FOR_PAY) {
             throw new BusinessException(BusinessErrorCode.PAYMENT_FAIL);
         }
-        this.changeOrderState(OrderState.PAYMENT_PENDING); // Order 테이블에 결제 저장
+        this.changeOrderState(OrderState.PAYMENT_PENDING);
     }
 
 

@@ -106,7 +106,7 @@ class OrderControllerTest {
         OrderResponseDto responseDto = new OrderResponseDto();
         responseDto.setOrderId(1L);
 
-        when(orderService.createInstanceOrder(anyLong(), any())).thenReturn(responseDto);
+        when(orderService.createInstantOrder(anyLong(), any())).thenReturn(responseDto);
 
         OrderItemRequestDto orderItemRequestDto = new OrderItemRequestDto();
         orderItemRequestDto.setItemId(1L);
@@ -128,14 +128,14 @@ class OrderControllerTest {
                 .andExpect(status().isCreated());
 
         ArgumentCaptor<OrderRequestDto> captor = ArgumentCaptor.forClass(OrderRequestDto.class);
-        verify(orderService).createInstanceOrder(eq(1L), captor.capture());
+        verify(orderService).createInstantOrder(eq(1L), captor.capture());
         assertThat(captor.getValue().getMemberCouponId()).isEqualTo(500L);
     }
 
     @Test
     @DisplayName("주문 생성: 유효하지 않은 memberCouponId면 409")
     void createOrder_invalidMemberCouponId() throws Exception {
-        when(orderService.createInstanceOrder(anyLong(), any()))
+        when(orderService.createInstantOrder(anyLong(), any()))
                 .thenThrow(new BusinessException(BusinessErrorCode.COUPON_NOT_AVAILABLE));
 
         OrderItemRequestDto orderItemRequestDto = new OrderItemRequestDto();

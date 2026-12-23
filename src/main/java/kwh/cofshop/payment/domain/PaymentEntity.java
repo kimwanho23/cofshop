@@ -21,7 +21,7 @@ public class PaymentEntity {
     private Long id;
 
     @Column(nullable = false, unique = true)
-    private String merchantUid; // 자체 생성 주문번호  ex ) "order-" + order.getId()
+    private String merchantUid; // 주문 생성 시 발급한 결제 번호. PortOne의 paymentId로 사용
 
     @Column(name = "order_id", nullable = false, unique = true)
     private Long orderId;
@@ -66,8 +66,6 @@ public class PaymentEntity {
 
     @Column(name = "last_reconciled_at", nullable = true)
     private LocalDateTime lastReconciledAt; // PG 대사 마지막 확인 시간
-
-    // 연관관계
 
     @Builder
     public PaymentEntity(Long orderId, Long memberId, String merchantUid, Long price, PaymentStatus status,

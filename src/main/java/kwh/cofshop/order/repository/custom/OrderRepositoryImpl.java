@@ -31,8 +31,8 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
 
 
     @Override
-    public Page<OrderResponseDto> findOrderListById(Long id, Pageable pageable) {
-        return findOrders(QOrder.order.member.id.eq(id), pageable);
+    public Page<OrderResponseDto> findOrdersByMemberId(Long memberId, Pageable pageable) {
+        return findOrders(QOrder.order.member.id.eq(memberId), pageable);
     }
 
     @Override

@@ -9,7 +9,7 @@ import java.util.Optional;
 
 public interface OrderRepositoryCustom {
 
-    Page<OrderResponseDto> findOrderListById(Long id, Pageable pageable);
+    Page<OrderResponseDto> findOrdersByMemberId(Long memberId, Pageable pageable);
 
     Optional<OrderResponseDto> findByOrderIdWithItemsAndMemberId(Long orderId, Long memberId);
 

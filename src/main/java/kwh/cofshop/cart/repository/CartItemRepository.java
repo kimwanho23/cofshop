@@ -11,7 +11,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface CartItemRepository extends JpaRepository<CartItem, Long>, CartItemRepositoryCustom {
-    Optional<CartItem> findByCartIdAndItemOptionId(Long cartId, Long ItemOptionId);
+    Optional<CartItem> findByCartIdAndItemOptionId(Long cartId, Long itemOptionId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT ci FROM CartItem ci WHERE ci.cart.id = :cartId AND ci.itemOption.id = :itemOptionId")
