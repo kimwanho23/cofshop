@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.jpa.hibernate.ddl-auto=validate",
         "spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect",
+        "spring.jpa.open-in-view=false",
         "spring.redis.password=",
         "spring.redis.ssl.enabled=false",
         "file.dir=build/test-uploads",
