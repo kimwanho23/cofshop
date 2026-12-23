@@ -27,8 +27,6 @@ public class OrderWithdrawalService {
     private static final int RETENTION_YEARS = 5;
 
     private static final List<OrderState> FINISHED_STATES = List.of(OrderState.COMPLETED, OrderState.CANCELLED);
-    private static final List<OrderRefundRequestStatus> REFUND_IN_PROGRESS =
-            List.of(OrderRefundRequestStatus.REQUESTED, OrderRefundRequestStatus.APPROVED);
 
     private final OrderRepository orderRepository;
     private final OrderPersonalArchiveRepository archiveRepository;
@@ -37,7 +35,7 @@ public class OrderWithdrawalService {
     @EventListener
     @Transactional
     public void archivePersonalInfo(MemberWithdrawalEvent event) {
-        if (orderRepository.existsActiveOrder(event.memberId(), FINISHED_STATES, REFUND_IN_PROGRESS)) {
+        if (orderRepository.existsActiveOrder(event.memberId(), FINISHED_STATES, OrderRefundRequestStatus.IN_PROGRESS)) {
             throw new BusinessException(BusinessErrorCode.MEMBER_HAS_ACTIVE_ORDERS);
         }
 

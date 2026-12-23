@@ -21,9 +21,6 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class OrderAutoConfirmScheduler {
 
-    private static final List<OrderRefundRequestStatus> REFUND_IN_PROGRESS =
-            List.of(OrderRefundRequestStatus.REQUESTED, OrderRefundRequestStatus.APPROVED);
-
     private final OrderRepository orderRepository;
     private final OrderService orderService;
 
@@ -40,7 +37,7 @@ public class OrderAutoConfirmScheduler {
         List<Long> orderIds = orderRepository.findAutoConfirmTargets(
                 OrderState.DELIVERED,
                 deadline,
-                REFUND_IN_PROGRESS,
+                OrderRefundRequestStatus.IN_PROGRESS,
                 PageRequest.of(0, Math.max(batchSize, 1))
         );
 

@@ -96,11 +96,9 @@ public class CartItemService {
     @Transactional
     public void deleteCartItemByOptionId(Long memberId, Long itemOptionId) {
         // 현재 로그인한 사용자의 장바구니 가져오기
-        Cart cart = cartRepository.findByMemberId(memberId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
+        Cart cart = findCart(memberId);
 
-        CartItem cartItem = cartItemRepository.findByCartIdAndItemOptionId(cart.getId(), itemOptionId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_OPTION_NOT_FOUND));
+        CartItem cartItem = findCartItem(cart.getId(), itemOptionId);
 
         cartItemRepository.delete(cartItem);
     }
@@ -111,11 +109,9 @@ public class CartItemService {
         validateQuantity(cartItemRequestDto.getQuantity());
 
         // 현재 로그인한 사용자의 장바구니 가져오기
-        Cart cart = cartRepository.findByMemberId(memberId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
+        Cart cart = findCart(memberId);
 
-        CartItem cartItem = cartItemRepository.findByCartIdAndItemOptionId(cart.getId(), cartItemRequestDto.getOptionId())
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_OPTION_NOT_FOUND));
+        CartItem cartItem = findCartItem(cart.getId(), cartItemRequestDto.getOptionId());
 
         if (!cartItem.getItem().getId().equals(cartItemRequestDto.getItemId())) {
             throw new BusinessException(BusinessErrorCode.ITEM_OPTION_NOT_FOUND);
@@ -136,8 +132,7 @@ public class CartItemService {
     // 장바구니 전체 삭제
     @Transactional
     public void deleteCartItemAll(Long memberId) {
-        Cart cart = cartRepository.findByMemberId(memberId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
+        Cart cart = findCart(memberId);
         cartItemRepository.deleteAllByCartId(cart.getId());
     }
 
@@ -171,5 +166,15 @@ public class CartItemService {
             throw new BadRequestException(BadRequestErrorCode.INPUT_INVALID_VALUE);
         }
         return (int) updated;
+    }
+
+    private Cart findCart(Long memberId) {
+        return cartRepository.findByMemberId(memberId)
+                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
+    }
+
+    private CartItem findCartItem(Long cartId, Long itemOptionId) {
+        return cartItemRepository.findByCartIdAndItemOptionId(cartId, itemOptionId)
+                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_OPTION_NOT_FOUND));
     }
 }

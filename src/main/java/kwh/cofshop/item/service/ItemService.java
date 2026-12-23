@@ -131,8 +131,7 @@ public class ItemService { // 통합 Item 서비스
     @Transactional
     public ItemResponseDto updateItem(Long memberId, Long itemId, ItemUpdateRequestDto dto, List<MultipartFile> newImages) throws IOException {
         // 1. 상품 조회
-        Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
+        Item item = findItem(itemId);
         List<MultipartFile> safeNewImages = newImages == null ? Collections.emptyList() : newImages;
         boolean hasDirectImages = !safeNewImages.isEmpty();
 
@@ -223,16 +222,14 @@ public class ItemService { // 통합 Item 서비스
     // 판매 상태 변경
     @Transactional
     public void changeItemState(Long id, ItemState itemState) {
-        Item item = itemRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
+        Item item = findItem(id);
         item.changeItemState(itemState);
     }
 
     // 아이템 삭제
     @Transactional
     public void deleteItem(Long id) {
-        Item item = itemRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
+        Item item = findItem(id);
         List<ItemImg> itemImages = itemImgRepository.findByItemId(id);
         itemRepository.delete(item);
         itemImgService.deleteStoredFilesAfterCommit(itemImages);
@@ -249,5 +246,9 @@ public class ItemService { // 통합 Item 서비스
                 .map(ItemImgRequestDto::getTempFileId)
                 .collect(Collectors.toList());
     }
-}
 
+    private Item findItem(Long itemId) {
+        return itemRepository.findById(itemId)
+                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
+    }
+}

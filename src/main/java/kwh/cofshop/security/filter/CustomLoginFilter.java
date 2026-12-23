@@ -86,7 +86,7 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
         response.setHeader("Authorization", "Bearer " + token.getAccessToken());
         response.addHeader(
                 HttpHeaders.SET_COOKIE,
-                RefreshTokenCookiePolicy.issue(token.getRefreshToken(), isSecureRequest(request)).toString()
+                RefreshTokenCookiePolicy.issue(token.getRefreshToken(), request).toString()
         );
         response.setStatus(HttpServletResponse.SC_OK);
 
@@ -121,14 +121,6 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
 
     private void addRefreshToken(Long memberId, String token) {
         refreshTokenService.save(memberId, token);
-    }
-
-    private boolean isSecureRequest(HttpServletRequest request) {
-        if (request.isSecure()) {
-            return true;
-        }
-        String forwardedProto = request.getHeader("X-Forwarded-Proto");
-        return forwardedProto != null && "https".equalsIgnoreCase(forwardedProto);
     }
 }
 

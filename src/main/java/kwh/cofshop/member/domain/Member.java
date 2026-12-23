@@ -85,11 +85,15 @@ public class Member {
         this.lastPasswordChange = LocalDateTime.now();
     }
 
+    private int currentPoint() {
+        return this.point == null ? 0 : this.point;
+    }
+
     public void usePoint(int amount) {
         if (amount <= 0) {
             throw new BusinessException(BusinessErrorCode.INVALID_POINT_OPERATION);
         }
-        int currentPoint = this.point == null ? 0 : this.point;
+        int currentPoint = currentPoint();
         if (currentPoint < amount) {
             throw new BusinessException(BusinessErrorCode.INSUFFICIENT_POINT);
         }
@@ -100,7 +104,7 @@ public class Member {
         if (amount <= 0) {
             throw new BusinessException(BusinessErrorCode.INVALID_POINT_OPERATION);
         }
-        int currentPoint = this.point == null ? 0 : this.point;
+        int currentPoint = currentPoint();
         long restoredPoint = (long) currentPoint + amount;
         if (restoredPoint > Integer.MAX_VALUE) {
             throw new BusinessException(BusinessErrorCode.INVALID_POINT_OPERATION);
@@ -109,7 +113,7 @@ public class Member {
     }
 
     public void updatePoint(int amount) {
-        int currentPoint = this.point == null ? 0 : this.point;
+        int currentPoint = currentPoint();
         long updatedPoint = (long) currentPoint + amount;
         if (updatedPoint < 0) {
             throw new BusinessException(BusinessErrorCode.INSUFFICIENT_POINT);

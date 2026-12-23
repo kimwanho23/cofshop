@@ -36,8 +36,7 @@ public class ChatMessageService {
     @Transactional
     public ChatMessageResponseDto createChatMessage(ChatMessageRequestDto requestDto, Long memberId) {
         // 1. 채팅방 탐색
-        ChatRoom chatRoom = chatRoomRepository.findById(requestDto.getRoomId())
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CHAT_ROOM_NOT_FOUND));
+        ChatRoom chatRoom = findChatRoom(requestDto.getRoomId());
 
         if (chatRoom.isClosed()) {
             throw new BusinessException(BusinessErrorCode.CHAT_ROOM_ALREADY_CLOSED);
@@ -72,8 +71,7 @@ public class ChatMessageService {
             throw new BadRequestException(BadRequestErrorCode.INPUT_INVALID_VALUE);
         }
 
-        ChatRoom chatRoom = chatRoomRepository.findById(roomId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CHAT_ROOM_NOT_FOUND));
+        ChatRoom chatRoom = findChatRoom(roomId);
         Member member = memberReadPort.getById(memberId);
 
         if (!chatRoom.isParticipant(member)) {
@@ -111,4 +109,8 @@ public class ChatMessageService {
         return DeletedMessageResponseDto.of(roomId, groupId, deletedMessageIds);
     }
 
+    private ChatRoom findChatRoom(Long roomId) {
+        return chatRoomRepository.findById(roomId)
+                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CHAT_ROOM_NOT_FOUND));
+    }
 }

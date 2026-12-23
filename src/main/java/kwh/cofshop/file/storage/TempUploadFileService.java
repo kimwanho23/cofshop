@@ -83,13 +83,8 @@ public class TempUploadFileService {
 
     @Transactional(readOnly = true)
     public List<UploadFile> resolveOwnedTempFiles(Long memberId, List<Long> tempFileIds) {
-        validateTempFileIds(tempFileIds);
-
+        List<TempUploadFile> tempFiles = findTempFiles(tempFileIds);
         LocalDateTime now = LocalDateTime.now();
-        List<TempUploadFile> tempFiles = tempUploadFileRepository.findAllByIdIn(tempFileIds);
-        if (tempFiles.size() != tempFileIds.size()) {
-            throw new BadRequestException(BadRequestErrorCode.INPUT_INVALID_VALUE);
-        }
 
         Map<Long, TempUploadFile> fileMap = tempFiles.stream()
                 .collect(Collectors.toMap(TempUploadFile::getId, Function.identity()));
@@ -113,11 +108,7 @@ public class TempUploadFileService {
 
     @Transactional
     public void consumeOwnedTempFiles(Long memberId, List<Long> tempFileIds) {
-        validateTempFileIds(tempFileIds);
-        List<TempUploadFile> tempFiles = tempUploadFileRepository.findAllByIdIn(tempFileIds);
-        if (tempFiles.size() != tempFileIds.size()) {
-            throw new BadRequestException(BadRequestErrorCode.INPUT_INVALID_VALUE);
-        }
+        List<TempUploadFile> tempFiles = findTempFiles(tempFileIds);
         if (tempFiles.stream().anyMatch(file -> !file.isOwnedBy(memberId))) {
             throw new ForbiddenRequestException(ForbiddenErrorCode.MEMBER_UNAUTHORIZED);
         }
@@ -172,6 +163,16 @@ public class TempUploadFileService {
         } catch (RuntimeException e) {
             log.error("만료 임시파일 실패 기록 저장 실패 - tempFileId={}", tempFileId, e);
         }
+    }
+
+    private List<TempUploadFile> findTempFiles(List<Long> tempFileIds) {
+        validateTempFileIds(tempFileIds);
+
+        List<TempUploadFile> tempFiles = tempUploadFileRepository.findAllByIdIn(tempFileIds);
+        if (tempFiles.size() != tempFileIds.size()) {
+            throw new BadRequestException(BadRequestErrorCode.INPUT_INVALID_VALUE);
+        }
+        return tempFiles;
     }
 
     private void validateTempFileIds(List<Long> tempFileIds) {

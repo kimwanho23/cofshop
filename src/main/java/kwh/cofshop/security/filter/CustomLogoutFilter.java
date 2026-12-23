@@ -33,10 +33,7 @@ public class CustomLogoutFilter extends OncePerRequestFilter {
 
         if (refreshToken == null || !jwtTokenProvider.validateToken(refreshToken)
                 || !jwtTokenProvider.isRefreshToken(refreshToken)) {
-            response.addHeader(
-                    HttpHeaders.SET_COOKIE,
-                    RefreshTokenCookiePolicy.expire(isSecureRequest(request)).toString()
-            );
+            expireRefreshTokenCookie(request, response);
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
@@ -44,29 +41,19 @@ public class CustomLogoutFilter extends OncePerRequestFilter {
         Long memberId = jwtTokenProvider.getMemberId(refreshToken);
 
         if (!refreshTokenService.matches(memberId, refreshToken)) {
-            response.addHeader(
-                    HttpHeaders.SET_COOKIE,
-                    RefreshTokenCookiePolicy.expire(isSecureRequest(request)).toString()
-            );
+            expireRefreshTokenCookie(request, response);
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
 
         refreshTokenService.delete(memberId);
 
-        response.addHeader(
-                HttpHeaders.SET_COOKIE,
-                RefreshTokenCookiePolicy.expire(isSecureRequest(request)).toString()
-        );
+        expireRefreshTokenCookie(request, response);
         response.setStatus(HttpServletResponse.SC_OK);
     }
 
-    private boolean isSecureRequest(HttpServletRequest request) {
-        if (request.isSecure()) {
-            return true;
-        }
-        String forwardedProto = request.getHeader("X-Forwarded-Proto");
-        return forwardedProto != null && "https".equalsIgnoreCase(forwardedProto);
+    private void expireRefreshTokenCookie(HttpServletRequest request, HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE, RefreshTokenCookiePolicy.expire(request).toString());
     }
 
 }

@@ -1,5 +1,6 @@
 package kwh.cofshop.security.service;
 
+import kwh.cofshop.security.token.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -17,10 +18,10 @@ public class RefreshTokenService {
 
     private final RedisTemplate<String, String> redisTemplate;
     private static final String PREFIX = "RT:";
-    private static final long EXPIRATION = 7 * 24 * 60 * 60L;
 
     public void save(Long memberId, String refreshToken) {
-        redisTemplate.opsForValue().set(PREFIX + memberId, hashToken(refreshToken), EXPIRATION, TimeUnit.SECONDS);
+        redisTemplate.opsForValue().set(PREFIX + memberId, hashToken(refreshToken),
+                JwtTokenProvider.REFRESH_TOKEN_TTL_SECONDS, TimeUnit.SECONDS);
     }
 
     public Optional<String> findByMemberId(Long memberId) {

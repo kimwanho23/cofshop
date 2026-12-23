@@ -40,11 +40,8 @@ public class OrderStatisticsPortAdapter implements OrderStatisticsPort {
 
     @Override
     public List<OrderDailySales> getDailySales(LocalDate date) {
-        NumberExpression<Long> totalSales = orderItem.quantity.sum().longValue();
-        NumberExpression<Long> totalRevenue = discountedUnitPrice()
-                .longValue()
-                .multiply(orderItem.quantity.longValue())
-                .sum();
+        NumberExpression<Long> totalSales = totalQuantity();
+        NumberExpression<Long> totalRevenue = totalRevenue();
 
         return queryFactory
                 .select(Projections.constructor(
@@ -66,11 +63,8 @@ public class OrderStatisticsPortAdapter implements OrderStatisticsPort {
 
     @Override
     public List<OrderTopItemSales> getTopItemsLast7Days(LocalDateTime time) {
-        NumberExpression<Long> totalSold = orderItem.quantity.sum().longValue();
-        NumberExpression<Long> totalRevenue = discountedUnitPrice()
-                .longValue()
-                .multiply(orderItem.quantity.longValue())
-                .sum();
+        NumberExpression<Long> totalSold = totalQuantity();
+        NumberExpression<Long> totalRevenue = totalRevenue();
 
         return queryFactory.select(Projections.constructor(
                         OrderTopItemSales.class,
@@ -93,11 +87,8 @@ public class OrderStatisticsPortAdapter implements OrderStatisticsPort {
 
     @Override
     public List<OrderDailySales> getDailySalesBetween(LocalDate start, LocalDate end) {
-        NumberExpression<Long> totalSales = orderItem.quantity.sum().longValue();
-        NumberExpression<Long> totalRevenue = discountedUnitPrice()
-                .longValue()
-                .multiply(orderItem.quantity.longValue())
-                .sum();
+        NumberExpression<Long> totalSales = totalQuantity();
+        NumberExpression<Long> totalRevenue = totalRevenue();
 
         return queryFactory
                 .select(Projections.constructor(
@@ -113,6 +104,17 @@ public class OrderStatisticsPortAdapter implements OrderStatisticsPort {
                 .groupBy(dateOnly)
                 .orderBy(dateOnly.asc())
                 .fetch();
+    }
+
+    private NumberExpression<Long> totalQuantity() {
+        return orderItem.quantity.sum().longValue();
+    }
+
+    private NumberExpression<Long> totalRevenue() {
+        return discountedUnitPrice()
+                .longValue()
+                .multiply(orderItem.quantity.longValue())
+                .sum();
     }
 
     private NumberExpression<Integer> discountedUnitPrice() {

@@ -50,7 +50,7 @@ public class AuthService {
             response.setHeader("Authorization", "Bearer " + newAccessToken);
             response.addHeader(
                     HttpHeaders.SET_COOKIE,
-                    RefreshTokenCookiePolicy.issue(newRefreshToken, isSecureRequest(request)).toString()
+                    RefreshTokenCookiePolicy.issue(newRefreshToken, request).toString()
             );
 
             return TokenResponseDto.builder()
@@ -85,18 +85,10 @@ public class AuthService {
         return RefreshTokenCookiePolicy.extract(request);
     }
 
-    private boolean isSecureRequest(HttpServletRequest request) {
-        if (request.isSecure()) {
-            return true;
-        }
-        String forwardedProto = request.getHeader("X-Forwarded-Proto");
-        return forwardedProto != null && "https".equalsIgnoreCase(forwardedProto);
-    }
-
     private void expireRefreshTokenCookie(HttpServletResponse response, HttpServletRequest request) {
         response.addHeader(
                 HttpHeaders.SET_COOKIE,
-                RefreshTokenCookiePolicy.expire(isSecureRequest(request)).toString()
+                RefreshTokenCookiePolicy.expire(request).toString()
         );
     }
 

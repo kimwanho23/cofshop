@@ -112,9 +112,7 @@ public class GlobalExceptionHandler {
                 request
         );
 
-        return ResponseEntity
-                .status(DataIntegrityViolationErrorCode.DATA_INTEGRITY_VIOLATION_ERROR_CODE.getHttpStatus())
-                .body(ErrorResponse.of(DataIntegrityViolationErrorCode.DATA_INTEGRITY_VIOLATION_ERROR_CODE));
+        return buildErrorResponse(DataIntegrityViolationErrorCode.DATA_INTEGRITY_VIOLATION_ERROR_CODE);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -124,9 +122,7 @@ public class GlobalExceptionHandler {
     ) {
         logWithoutMessage("HttpMessageNotReadableException", BadRequestErrorCode.INPUT_INVALID_VALUE, request);
 
-        return ResponseEntity
-                .status(BadRequestErrorCode.INPUT_INVALID_VALUE.getHttpStatus())
-                .body(ErrorResponse.of(BadRequestErrorCode.INPUT_INVALID_VALUE));
+        return buildErrorResponse(BadRequestErrorCode.INPUT_INVALID_VALUE);
     }
 
     // 메서드 보안(@PreAuthorize) 거부는 컨트롤러 호출 중에 발생하므로 여기서 처리
@@ -201,9 +197,7 @@ public class GlobalExceptionHandler {
                 resolveTraceId(request),
                 e
         );
-        return ResponseEntity
-                .status(InternalServerErrorCode.INTERNAL_SERVER_ERROR.getHttpStatus())
-                .body(ErrorResponse.of(InternalServerErrorCode.INTERNAL_SERVER_ERROR));
+        return buildErrorResponse(InternalServerErrorCode.INTERNAL_SERVER_ERROR);
     }
 
     private ResponseEntity<ErrorResponse> buildErrorResponse(ErrorCode errorCode) {

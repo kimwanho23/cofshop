@@ -36,6 +36,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OrderService {
 
+    private static final String UNPAID_ORDER_CANCEL_REASON = "결제 시간 초과 자동 취소";
     private static final String FREE_ORDER_REFUND_REASON = "무료 주문 환불 완료";
 
     // Order 관련
@@ -133,13 +134,9 @@ public class OrderService {
         }
 
         OrderState state = order.getOrderState();
-        if (state == OrderState.WAITING_FOR_PAY) {
-            cancelAndRestore(order, "결제 시간 초과 자동 취소");
-            return true;
-        }
-
-        if (state == OrderState.PAYMENT_PENDING && orderPaymentStatusPort.hasReadyPayment(orderId)) {
-            cancelAndRestore(order, "결제 시간 초과 자동 취소");
+        if (state == OrderState.WAITING_FOR_PAY
+                || (state == OrderState.PAYMENT_PENDING && orderPaymentStatusPort.hasReadyPayment(orderId))) {
+            cancelAndRestore(order, UNPAID_ORDER_CANCEL_REASON);
             return true;
         }
 
@@ -238,7 +235,7 @@ public class OrderService {
             return;
         }
 
-        if (isRefundRequestInProgress(order.getRefundRequestStatus())) {
+        if (order.isRefundRequestInProgress()) {
             throw new BusinessException(BusinessErrorCode.ORDER_REFUND_REQUEST_IN_PROGRESS);
         }
 
@@ -351,10 +348,5 @@ public class OrderService {
             case SHIPPING -> targetState == OrderState.DELIVERED;
             default -> false;
         };
-    }
-
-    private boolean isRefundRequestInProgress(OrderRefundRequestStatus refundRequestStatus) {
-        return refundRequestStatus == OrderRefundRequestStatus.REQUESTED
-                || refundRequestStatus == OrderRefundRequestStatus.APPROVED;
     }
 }

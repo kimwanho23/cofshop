@@ -37,8 +37,7 @@ public class ChatRoomService {
     @DistributedLock(keyName = "'chat:room:' + #roomId")
     @Transactional
     public void joinChatAgent(Long roomId, Long agentId) {
-        ChatRoom chatRoom = chatRoomRepository.findById(roomId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CHAT_ROOM_NOT_FOUND));
+        ChatRoom chatRoom = findChatRoom(roomId);
 
         if (chatRoom.isClosed()) {
             throw new BusinessException(BusinessErrorCode.CHAT_ROOM_ALREADY_CLOSED);
@@ -60,11 +59,15 @@ public class ChatRoomService {
     @DistributedLock(keyName = "'chat:room:' + #roomId")
     @Transactional
     public void closeChatRoom(Long roomId) {
-        ChatRoom chatRoom = chatRoomRepository.findById(roomId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CHAT_ROOM_NOT_FOUND));
+        ChatRoom chatRoom = findChatRoom(roomId);
         if (chatRoom.isClosed()) {
             throw new BusinessException(BusinessErrorCode.CHAT_ROOM_ALREADY_CLOSED); // 채팅 이미 종료됨
         }
         chatRoom.close();
+    }
+
+    private ChatRoom findChatRoom(Long roomId) {
+        return chatRoomRepository.findById(roomId)
+                .orElseThrow(() -> new BusinessException(BusinessErrorCode.CHAT_ROOM_NOT_FOUND));
     }
 }

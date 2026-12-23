@@ -252,7 +252,7 @@ public class Order extends BaseTimeEntity {
             throw new BusinessException(BusinessErrorCode.ORDER_REFUND_REQUEST_NOT_ALLOWED);
         }
 
-        if (this.refundRequestStatus == OrderRefundRequestStatus.REQUESTED || this.refundRequestStatus == OrderRefundRequestStatus.APPROVED) {
+        if (isRefundRequestInProgress()) {
             throw new BusinessException(BusinessErrorCode.ORDER_REFUND_REQUEST_ALREADY_REQUESTED);
         }
 

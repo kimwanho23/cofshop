@@ -1,6 +1,7 @@
 package kwh.cofshop.order.repository.custom;
 
 import com.querydsl.core.Tuple;
+import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import kwh.cofshop.item.domain.QItem;
 import kwh.cofshop.item.domain.QItemOption;
@@ -31,29 +32,7 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
 
     @Override
     public Page<OrderResponseDto> findOrderListById(Long id, Pageable pageable) {
-        QOrder order = QOrder.order;
-
-        long total = countByMemberId(id);
-        if (total == 0L) {
-            return new PageImpl<>(List.of(), pageable, 0L);
-        }
-
-        List<Long> orderIds = queryFactory
-                .select(order.id)
-                .from(order)
-                .where(order.member.id.eq(id))
-                .orderBy(order.createDate.desc(), order.id.desc())
-                .offset(pageable.getOffset())
-                .limit(pageable.getPageSize())
-                .fetch();
-
-        if (orderIds.isEmpty()) {
-            return new PageImpl<>(List.of(), pageable, total);
-        }
-
-        List<OrderResponseDto> content = fetchOrderResponses(orderIds);
-
-        return new PageImpl<>(content, pageable, total);
+        return findOrders(QOrder.order.member.id.eq(id), pageable);
     }
 
     @Override
@@ -74,9 +53,14 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
 
     @Override
     public Page<OrderResponseDto> findAllOrders(Pageable pageable) {
+        return findOrders(null, pageable);
+    }
+
+    // condition이 null이면 전체 주문을 조회
+    private Page<OrderResponseDto> findOrders(BooleanExpression condition, Pageable pageable) {
         QOrder order = QOrder.order;
 
-        long total = countAllOrders();
+        long total = countOrders(condition);
         if (total == 0L) {
             return new PageImpl<>(List.of(), pageable, 0L);
         }
@@ -84,6 +68,7 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
         List<Long> orderIds = queryFactory
                 .select(order.id)
                 .from(order)
+                .where(condition)
                 .orderBy(order.createDate.desc(), order.id.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize())
@@ -93,28 +78,16 @@ public class OrderRepositoryImpl implements OrderRepositoryCustom {
             return new PageImpl<>(List.of(), pageable, total);
         }
 
-        List<OrderResponseDto> content = fetchOrderResponses(orderIds);
-
-        return new PageImpl<>(content, pageable, total);
+        return new PageImpl<>(fetchOrderResponses(orderIds), pageable, total);
     }
 
-    private long countByMemberId(Long memberId) {
+    private long countOrders(BooleanExpression condition) {
         QOrder order = QOrder.order;
         return Optional.ofNullable(
                 queryFactory
                         .select(order.count())
                         .from(order)
-                        .where(order.member.id.eq(memberId))
-                        .fetchOne()
-        ).orElse(0L);
-    }
-
-    private long countAllOrders() {
-        QOrder order = QOrder.order;
-        return Optional.ofNullable(
-                queryFactory
-                        .select(order.count())
-                        .from(order)
+                        .where(condition)
                         .fetchOne()
         ).orElse(0L);
     }

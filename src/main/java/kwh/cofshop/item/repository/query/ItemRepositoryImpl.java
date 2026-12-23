@@ -1,5 +1,6 @@
 package kwh.cofshop.item.repository.query;
 
+import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Projections;
@@ -46,7 +47,6 @@ public class ItemRepositoryImpl implements ItemRepositoryCustom {
 
     @Override
     public Page<ItemSearchResponseDto> searchItems(ItemSearchRequestDto requestDto, Pageable pageable) {
-        QItemCategory primaryCategory = new QItemCategory("primaryCategory");
         BooleanExpression namePredicate = nameCondition(requestDto.getItemName());
         BooleanExpression categoryPredicate = categoryCondition(requestDto.getCategoryId());
         List<OrderSpecifier<?>> orderSpecifiers = buildOrderSpecifiers(pageable);
@@ -60,12 +60,7 @@ public class ItemRepositoryImpl implements ItemRepositoryCustom {
                         item.discount.as("discount"),
                         item.deliveryFee.as("deliveryFee"),
                         item.itemState.as("itemState"),
-                        ExpressionUtils.as(
-                                JPAExpressions.select(primaryCategory.category.id.min())
-                                        .from(primaryCategory)
-                                        .where(primaryCategory.item.id.eq(item.id)),
-                                "categoryId"
-                        )
+                        primaryCategoryId()
                 ))
                 .from(item)
                 .where(namePredicate, categoryPredicate)
@@ -95,7 +90,6 @@ public class ItemRepositoryImpl implements ItemRepositoryCustom {
 
         List<Long> uniqueItemIds = new ArrayList<>(new LinkedHashSet<>(itemIds));
 
-        QItemCategory primaryCategory = new QItemCategory("primaryCategory");
         List<ItemResponseDto> baseRows = queryFactory
                 .select(Projections.fields(
                         ItemResponseDto.class,
@@ -107,12 +101,7 @@ public class ItemRepositoryImpl implements ItemRepositoryCustom {
                         item.origin,
                         item.itemLimit,
                         item.itemState,
-                        ExpressionUtils.as(
-                                JPAExpressions.select(primaryCategory.category.id.min())
-                                        .from(primaryCategory)
-                                        .where(primaryCategory.item.id.eq(item.id)),
-                                "categoryId"
-                        )
+                        primaryCategoryId()
                 ))
                 .from(item)
                 .where(item.id.in(uniqueItemIds))
@@ -139,6 +128,17 @@ public class ItemRepositoryImpl implements ItemRepositoryCustom {
                 .map(itemById::get)
                 .filter(Objects::nonNull)
                 .toList();
+    }
+
+    // 상품에 연결된 카테고리 중 id가 가장 작은 것을 대표 카테고리로 사용
+    private Expression<Long> primaryCategoryId() {
+        QItemCategory primaryCategory = new QItemCategory("primaryCategory");
+        return ExpressionUtils.as(
+                JPAExpressions.select(primaryCategory.category.id.min())
+                        .from(primaryCategory)
+                        .where(primaryCategory.item.id.eq(item.id)),
+                "categoryId"
+        );
     }
 
     private void initializeCollections(ItemResponseDto itemResponseDto) {
