@@ -170,17 +170,13 @@ class MemberCouponServiceTest {
     @Test
     @DisplayName("expireMemberCoupons")
     void expireMemberCoupons() {
-        MemberCoupon coupon1 = MemberCoupon.builder().state(CouponState.AVAILABLE).build();
-        MemberCoupon coupon2 = MemberCoupon.builder().state(CouponState.AVAILABLE).build();
+        LocalDate today = LocalDate.now();
+        when(memberCouponRepository.bulkExpireMemberCoupons(today, CouponState.EXPIRED, CouponState.AVAILABLE))
+                .thenReturn(2);
 
-        when(memberCouponRepository.findByCouponExpired(any(), any()))
-                .thenReturn(List.of(coupon1, coupon2));
-
-        int result = memberCouponService.expireMemberCoupons(LocalDate.now());
+        int result = memberCouponService.expireMemberCoupons(today);
 
         assertThat(result).isEqualTo(2);
-        assertThat(coupon1.getState()).isEqualTo(CouponState.EXPIRED);
-        assertThat(coupon2.getState()).isEqualTo(CouponState.EXPIRED);
     }
 
     private Member createMember(Long id) {

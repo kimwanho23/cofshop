@@ -84,8 +84,4 @@ public class MemberCoupon {
         this.state = CouponState.AVAILABLE;
         this.usedAt = null;
     }
-
-    public void expireCoupon() {
-        this.state = CouponState.EXPIRED;
-    }
 }

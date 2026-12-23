@@ -67,8 +67,6 @@ public class MemberCouponService {
 
     @Transactional
     public int expireMemberCoupons(LocalDate today) {
-        List<MemberCoupon> expiredCoupons = memberCouponRepository.findByCouponExpired(CouponState.AVAILABLE, today);
-        expiredCoupons.forEach(MemberCoupon::expireCoupon);
-        return expiredCoupons.size();
+        return memberCouponRepository.bulkExpireMemberCoupons(today, CouponState.EXPIRED, CouponState.AVAILABLE);
     }
 }

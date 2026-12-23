@@ -37,10 +37,31 @@ public class CartItemService {
     @Transactional
     public CartItemResponseDto addCartItem(CartItemRequestDto cartItemRequestDto, Long memberId) {
         validateQuantity(cartItemRequestDto.getQuantity());
+        return addToCart(getOrCreateCartWithLock(memberId), cartItemRequestDto);
+    }
 
+    // 장바구니 리스트 등록
+    @Transactional
+    public List<CartItemResponseDto> addCartItemList(List<CartItemRequestDto> requestList, Long memberId) {
+        if (requestList.isEmpty()) {
+            return List.of();
+        }
+        validateQuantity(requestList.get(0).getQuantity());
+        Cart cart = getOrCreateCartWithLock(memberId);
+
+        return requestList.stream()
+                .map(request -> addToCart(cart, request))
+                .collect(Collectors.toList());
+    }
+
+    private Cart getOrCreateCartWithLock(Long memberId) {
         cartRepository.ensureCartExists(memberId);
-        Cart cart = cartRepository.findByMemberIdWithLock(memberId)
+        return cartRepository.findByMemberIdWithLock(memberId)
                 .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
+    }
+
+    private CartItemResponseDto addToCart(Cart cart, CartItemRequestDto cartItemRequestDto) {
+        validateQuantity(cartItemRequestDto.getQuantity());
 
         Item item = itemReadPort.findItemById(cartItemRequestDto.getItemId())
                 .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
@@ -71,14 +92,6 @@ public class CartItemService {
             cartItemRepository.save(cartItem);
         }
         return cartItemMapper.toResponseDto(cartItem);
-    }
-
-    // 장바구니 리스트 등록
-    @Transactional
-    public List<CartItemResponseDto> addCartItemList(List<CartItemRequestDto> requestList, Long memberId) {
-        return requestList.stream()
-                .map(request -> addCartItem(request, memberId))
-                .collect(Collectors.toList());
     }
 
     // 장바구니 요소 삭제
@@ -116,9 +129,7 @@ public class CartItemService {
     @Transactional
     public List<CartItemResponseDto> getCartItemsByMemberId(Long memberId) {
         if (!cartRepository.existsByMemberId(memberId)) {
-            cartRepository.ensureCartExists(memberId);
-            cartRepository.findByMemberIdWithLock(memberId)
-                    .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
+            getOrCreateCartWithLock(memberId);
         }
         return cartItemRepository.findCartItemsByMemberId(memberId);
     }
@@ -137,9 +148,7 @@ public class CartItemService {
     @Transactional
     public int calculateTotalPrice(Long memberId) {
         if (!cartRepository.existsByMemberId(memberId)) {
-            cartRepository.ensureCartExists(memberId);
-            cartRepository.findByMemberIdWithLock(memberId)
-                    .orElseThrow(() -> new BusinessException(BusinessErrorCode.CART_NOT_FOUND));
+            getOrCreateCartWithLock(memberId);
         }
 
         Long totalPrice = cartItemRepository.sumTotalPriceByMemberId(memberId);
