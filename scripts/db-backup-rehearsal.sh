@@ -33,9 +33,10 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 
-for migration in "$ROOT_DIR"/src/main/resources/db/migration/V*.sql; do
+# glob은 V10을 V1보다 먼저 나열하므로 Flyway와 같은 버전 순서로 정렬
+while IFS= read -r migration; do
   sql source_db < "$migration"
-done
+done < <(printf '%s\n' "$ROOT_DIR"/src/main/resources/db/migration/V*.sql | sort -V)
 
 sql source_db <<'EOF'
 INSERT INTO member (email, member_name, member_pwd, tel, member_state, role, created_at, last_password_change, point)
