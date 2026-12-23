@@ -55,6 +55,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -521,6 +522,8 @@ class ShopFlowIntegrationTest {
         when(portOnePaymentClient.cancelPayment(anyString(), any())).thenReturn(new PortOneCancellation("cancel-1", "FAILED"));
         approveRefund(admin, order);
         Awaitility.await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+            // 환불 시도 전 상태와 구분되도록 PG 취소 호출까지 확인
+            verify(portOnePaymentClient, atLeastOnce()).cancelPayment(eq(order.merchantUid()), any());
             assertThat(paymentStatus(order)).isEqualTo("PAID");
             assertThat(orderState(order.id())).isEqualTo("PREPARING_FOR_SHIPMENT");
         });
