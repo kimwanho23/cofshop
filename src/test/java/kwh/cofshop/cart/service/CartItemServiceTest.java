@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -230,6 +231,44 @@ class CartItemServiceTest {
     }
 
     @Test
+    @DisplayName("장바구니 목록 추가: 여러 건이어도 장바구니 생성과 잠금은 한 번만 실행")
+    void addCartItemList_multipleItems_locksCartOnce() {
+        Cart cart = createCartWithId(1L);
+        Item item = createItem(1000);
+        when(cartRepository.findByMemberIdWithLock(1L)).thenReturn(Optional.of(cart));
+        when(itemReadPort.findItemById(10L)).thenReturn(Optional.of(item));
+        for (long optionId : List.of(100L, 101L)) {
+            ItemOption option = createOption(item, 200, 100);
+            ReflectionTestUtils.setField(option, "id", optionId);
+            when(itemReadPort.findItemOptionById(optionId)).thenReturn(Optional.of(option));
+            when(cartItemRepository.findByCartIdAndItemOptionIdWithLock(1L, optionId)).thenReturn(Optional.empty());
+        }
+
+        cartItemService.addCartItemList(List.of(cartRequest(100L, 1), cartRequest(101L, 2)), 1L);
+
+        verify(cartRepository, times(1)).ensureCartExists(1L);
+        verify(cartRepository, times(1)).findByMemberIdWithLock(1L);
+        assertThat(cart.getCartItems()).extracting(CartItem::getQuantity).containsExactly(1, 2);
+    }
+
+    @Test
+    @DisplayName("장바구니 목록 추가: 빈 목록이면 장바구니를 만들지 않음")
+    void addCartItemList_empty() {
+        assertThat(cartItemService.addCartItemList(List.of(), 1L)).isEmpty();
+
+        verifyNoInteractions(cartRepository);
+    }
+
+    @Test
+    @DisplayName("장바구니 목록 추가: 첫 수량이 잘못되면 장바구니를 만들기 전에 거부")
+    void addCartItemList_invalidFirstQuantity() {
+        assertThatThrownBy(() -> cartItemService.addCartItemList(List.of(cartRequest(100L, 0)), 1L))
+                .isInstanceOf(BadRequestException.class);
+
+        verifyNoInteractions(cartRepository);
+    }
+
+    @Test
     @DisplayName("장바구니 아이템 삭제: 장바구니 없음")
     void deleteCartItemByOptionId_cartNotFound() {
         when(cartRepository.findByMemberId(anyLong())).thenReturn(Optional.empty());
@@ -349,6 +388,14 @@ class CartItemServiceTest {
 
         assertThatThrownBy(() -> cartItemService.calculateTotalPrice(1L))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    private CartItemRequestDto cartRequest(Long optionId, int quantity) {
+        CartItemRequestDto requestDto = new CartItemRequestDto();
+        requestDto.setItemId(10L);
+        requestDto.setOptionId(optionId);
+        requestDto.setQuantity(quantity);
+        return requestDto;
     }
 
     private Cart createCartWithId(Long id) {

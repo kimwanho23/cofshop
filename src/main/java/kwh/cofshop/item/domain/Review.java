@@ -76,8 +76,7 @@ public class Review extends BaseTimeEntity { // 리뷰 엔티티 : 1명당 1개�
 
     public void setItem(Item item) {
         this.item = item;
-        if (!item.getReviews().contains(this)) {
-            item.getReviews().add(this);
-        }
+        // contains로 확인하면 상품의 리뷰 전체를 조회하므로 바로 추가한다. 생성 시 한 번만 호출된다
+        item.getReviews().add(this);
     }
 }

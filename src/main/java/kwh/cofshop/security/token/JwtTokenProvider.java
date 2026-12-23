@@ -26,6 +26,7 @@ import java.util.List;
 public class JwtTokenProvider {
 
     private final Key key;
+    private final JwtParser jwtParser;
     private static final String AUTHORITIES_KEY = "auth";
     private static final String TOKEN_TYPE_KEY = "tokenType";
     private static final String TOKEN_TYPE_ACCESS = "ACCESS";
@@ -38,6 +39,7 @@ public class JwtTokenProvider {
 
     public JwtTokenProvider(JwtProperties jwtProperties) {
         this.key = Keys.hmacShaKeyFor(jwtProperties.getSecretKey().getBytes(StandardCharsets.UTF_8));
+        this.jwtParser = Jwts.parserBuilder().setSigningKey(key).build();
     }
 
     private Key getSigningKey() {
@@ -78,11 +80,7 @@ public class JwtTokenProvider {
 
     public Claims getClaims(String accessToken) {
         try {
-            return Jwts.parserBuilder()
-                    .setSigningKey(getSigningKey())
-                    .build()
-                    .parseClaimsJws(accessToken)
-                    .getBody();
+            return jwtParser.parseClaimsJws(accessToken).getBody();
         } catch (ExpiredJwtException e) {
             return e.getClaims();
         }
@@ -168,10 +166,7 @@ public class JwtTokenProvider {
 
     public boolean validateToken(String token) {
         try {
-            Jwts.parserBuilder()
-                    .setSigningKey(getSigningKey())
-                    .build()
-                    .parseClaimsJws(token);
+            jwtParser.parseClaimsJws(token);
             return true;
         } catch (ExpiredJwtException e) {
             // 만료는 정상 흐름이고, 잘못된 토큰은 외부 입력이므로 오류 등급과 메시지를 남기지 않음
@@ -184,10 +179,7 @@ public class JwtTokenProvider {
 
     public TokenStatus getTokenStatus(String token) {
         try {
-            Jwts.parserBuilder()
-                    .setSigningKey(getSigningKey())
-                    .build()
-                    .parseClaimsJws(token);
+            jwtParser.parseClaimsJws(token);
             return TokenStatus.VALID;
         } catch (ExpiredJwtException e) {
             return TokenStatus.EXPIRED;

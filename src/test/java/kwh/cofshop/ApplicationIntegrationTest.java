@@ -1,5 +1,13 @@
 package kwh.cofshop;
 
+import jakarta.persistence.EntityManagerFactory;
+import kwh.cofshop.coupon.domain.Coupon;
+import kwh.cofshop.coupon.domain.CouponState;
+import kwh.cofshop.coupon.domain.CouponType;
+import kwh.cofshop.coupon.domain.MemberCoupon;
+import kwh.cofshop.coupon.repository.CouponRepository;
+import kwh.cofshop.coupon.repository.MemberCouponRepository;
+import kwh.cofshop.coupon.service.MemberCouponService;
 import kwh.cofshop.global.exception.BusinessException;
 import kwh.cofshop.global.exception.errorcodes.BusinessErrorCode;
 import kwh.cofshop.item.controller.ItemController;
@@ -17,7 +25,9 @@ import kwh.cofshop.order.domain.OrderItem;
 import kwh.cofshop.order.domain.OrderRefundRequestStatus;
 import kwh.cofshop.item.dto.request.ItemSearchRequestDto;
 import kwh.cofshop.item.dto.response.ItemSearchResponseDto;
+import kwh.cofshop.item.dto.request.ReviewRequestDto;
 import kwh.cofshop.item.service.ItemService;
+import kwh.cofshop.item.service.ReviewService;
 import kwh.cofshop.order.domain.OrderState;
 import kwh.cofshop.statistics.dto.DailySalesResponseDto;
 import kwh.cofshop.statistics.dto.TopItemResponseDto;
@@ -43,6 +53,8 @@ import kwh.cofshop.payment.dto.response.PaymentComparisonResponseDto;
 import kwh.cofshop.payment.dto.response.PaymentIssueResponseDto;
 import kwh.cofshop.payment.domain.PaymentStatus;
 import kwh.cofshop.payment.repository.PaymentEntityRepository;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -85,6 +97,7 @@ import static org.mockito.Mockito.when;
         "spring.jpa.hibernate.ddl-auto=validate",
         "spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect",
         "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect",
+        "spring.jpa.open-in-view=false",
         "spring.redis.password=",
         "spring.redis.ssl.enabled=false",
         "file.dir=build/test-uploads",
@@ -156,6 +169,21 @@ class ApplicationIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private CouponRepository couponRepository;
+
+    @Autowired
+    private MemberCouponRepository memberCouponRepository;
+
+    @Autowired
+    private MemberCouponService memberCouponService;
+
+    @Autowired
+    private ReviewService reviewService;
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     @Test
     @DisplayName("스키마: 빈 DB에서 Flyway 마이그레이션만으로 엔티티 검증을 통과함")
@@ -571,6 +599,104 @@ class ApplicationIntegrationTest {
         assertThat(paymentAdminController.getIssues().refundPendingPayments())
                 .extracting(PaymentIssueResponseDto.PaymentSummary::paymentId)
                 .doesNotContain(payment.getId());
+    }
+
+    @Test
+    @DisplayName("통계: 일 매출은 해당 날짜 0시부터 자정 직전까지의 주문만 집계")
+    void statistics_dailySales_dayBoundary() {
+        Member buyer = saveMember();
+        ItemOption option = saveOption(10);
+        LocalDate date = LocalDate.of(2020, 5, 10);
+        for (String orderDate : List.of("2020-05-09 23:59:59.999999", "2020-05-10 00:00:00",
+                "2020-05-10 23:59:59.999999", "2020-05-11 00:00:00")) {
+            Long orderId = savePendingOrderWithReadyPayment(buyer, option);
+            jdbcTemplate.update("UPDATE orders SET order_state = 'COMPLETED', order_date = ? WHERE order_id = ?",
+                    orderDate, orderId);
+        }
+
+        List<DailySalesResponseDto> sales = statisticsService.getDailySales(date);
+
+        assertThat(sales).hasSize(1);
+        assertThat(sales.get(0).getTotalSales()).isEqualTo(2L);
+    }
+
+    @Test
+    @DisplayName("회원 쿠폰 만료: 유효 기간이 지난 미사용 쿠폰만 엔티티 조회 없이 만료")
+    void expireMemberCoupons_onlyExpiredAvailableCoupons() {
+        LocalDate today = LocalDate.now();
+        Coupon expiredCoupon = saveCoupon(today.minusDays(1));
+        Coupon lastDayCoupon = saveCoupon(today);
+        MemberCoupon available1 = saveMemberCoupon(expiredCoupon, CouponState.AVAILABLE);
+        MemberCoupon available2 = saveMemberCoupon(expiredCoupon, CouponState.AVAILABLE);
+        MemberCoupon used = saveMemberCoupon(expiredCoupon, CouponState.USED);
+        MemberCoupon lastDay = saveMemberCoupon(lastDayCoupon, CouponState.AVAILABLE);
+        Statistics statistics = enabledStatistics();
+
+        int expired = memberCouponService.expireMemberCoupons(today);
+
+        assertThat(statistics.getEntityStatistics(MemberCoupon.class.getName()).getLoadCount()).isZero();
+        assertThat(expired).isEqualTo(2);
+        assertThat(stateOf(available1)).isEqualTo(CouponState.EXPIRED);
+        assertThat(stateOf(available2)).isEqualTo(CouponState.EXPIRED);
+        assertThat(stateOf(used)).isEqualTo(CouponState.USED);
+        assertThat(stateOf(lastDay)).isEqualTo(CouponState.AVAILABLE);
+    }
+
+    @Test
+    @DisplayName("리뷰 작성: 상품의 기존 리뷰 목록을 조회하지 않고 평점을 갱신")
+    void saveReview_doesNotLoadExistingReviews() {
+        ItemOption option = saveOption(10);
+        Long itemId = option.getItem().getId();
+        reviewService.save(itemId, reviewRequest(5), saveBuyerWithCompletedOrder(option));
+        Long memberId = saveBuyerWithCompletedOrder(option);
+        Statistics statistics = enabledStatistics();
+
+        reviewService.save(itemId, reviewRequest(3), memberId);
+
+        assertThat(statistics.getCollectionStatistics(Item.class.getName() + ".reviews").getLoadCount()).isZero();
+        assertThat(reviewService.getReviewsByItem(itemId, PageRequest.of(0, 20)).getTotalElements()).isEqualTo(2);
+        assertThat(itemRepository.findById(itemId).orElseThrow().getReviewCount()).isEqualTo(2);
+    }
+
+    private Statistics enabledStatistics() {
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        return statistics;
+    }
+
+    private Coupon saveCoupon(LocalDate validTo) {
+        return couponRepository.save(Coupon.createCoupon(
+                "만료 테스트", null, 1000, null, CouponType.FIXED, null, validTo.minusDays(7), validTo));
+    }
+
+    private MemberCoupon saveMemberCoupon(Coupon coupon, CouponState state) {
+        return memberCouponRepository.save(MemberCoupon.builder()
+                .member(saveMember())
+                .coupon(coupon)
+                .state(state)
+                .issuedAt(LocalDate.now())
+                .expiredAt(coupon.getValidTo())
+                .build());
+    }
+
+    private CouponState stateOf(MemberCoupon memberCoupon) {
+        return memberCouponRepository.findById(memberCoupon.getId()).orElseThrow().getState();
+    }
+
+    private Long saveBuyerWithCompletedOrder(ItemOption option) {
+        Member buyer = saveMember();
+        Long orderId = savePendingOrderWithReadyPayment(buyer, option);
+        transactionTemplate.executeWithoutResult(status ->
+                orderRepository.findById(orderId).orElseThrow().changeOrderState(OrderState.COMPLETED));
+        return buyer.getId();
+    }
+
+    private ReviewRequestDto reviewRequest(long rating) {
+        ReviewRequestDto request = new ReviewRequestDto();
+        request.setRating(rating);
+        request.setContent("후기");
+        return request;
     }
 
     private PortOnePayment pgPayment(PaymentEntity payment, String status) {

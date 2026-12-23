@@ -364,6 +364,7 @@ class MultiInstanceIntegrationTest {
         properties.put("spring.jpa.hibernate.ddl-auto", "validate");
         properties.put("spring.jpa.database-platform", "org.hibernate.dialect.MySQLDialect");
         properties.put("spring.jpa.properties.hibernate.dialect", "org.hibernate.dialect.MySQLDialect");
+        properties.put("spring.jpa.open-in-view", "false");
         properties.put("spring.redis.host", redis.getHost());
         properties.put("spring.redis.port", redis.getMappedPort(6379));
         properties.put("spring.redis.password", "");

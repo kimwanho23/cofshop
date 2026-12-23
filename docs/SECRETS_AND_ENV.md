@@ -92,6 +92,7 @@ spring.datasource.password=${DB_PASSWORD}
 spring.jpa.hibernate.ddl-auto=validate
 spring.jpa.properties.hibernate.jdbc.time_zone=Asia/Seoul
 spring.jpa.properties.hibernate.default_batch_fetch_size=100
+spring.jpa.open-in-view=false
 spring.jpa.show-sql=false
 
 spring.redis.host=${REDIS_HOST}

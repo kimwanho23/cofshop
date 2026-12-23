@@ -10,7 +10,6 @@ import kwh.cofshop.member.domain.QMember;
 import lombok.RequiredArgsConstructor;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -40,20 +39,5 @@ public class MemberCouponRepositoryImpl implements MemberCouponRepositoryCustom 
 
                         .fetchOne()
         );
-    }
-
-    @Override
-    public List<MemberCoupon> findByCouponExpired(CouponState state, LocalDate date) {
-        QMemberCoupon memberCoupon = QMemberCoupon.memberCoupon;
-        QCoupon coupon = QCoupon.coupon;
-
-        return queryFactory
-                .selectFrom(memberCoupon)
-                .join(memberCoupon.coupon, coupon).fetchJoin()
-                .where(
-                        memberCoupon.state.eq(state),
-                        coupon.validTo.lt(date)
-                )
-                .fetch();
     }
 }

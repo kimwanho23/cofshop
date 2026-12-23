@@ -56,6 +56,9 @@ public class OrderStatisticsPortAdapter implements OrderStatisticsPort {
                 .from(order)
                 .join(order.orderItems, orderItem)
                 .where(order.orderState.eq(OrderState.COMPLETED)
+                        // 형변환 조건만으로는 인덱스를 쓸 수 없어, 시간대 차이를 넉넉히 포함하는 범위로 먼저 좁힌다
+                        .and(order.orderDate.goe(date.minusDays(1).atStartOfDay()))
+                        .and(order.orderDate.lt(date.plusDays(2).atStartOfDay()))
                         .and(dateOnly.eq(date)))
                 .groupBy(dateOnly)
                 .fetch();
