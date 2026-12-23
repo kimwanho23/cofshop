@@ -32,7 +32,7 @@ Spring Boot 기반 쇼핑몰 백엔드 서버입니다. 회원/상품/장바구�
 | Cache/Queue | Redis, Redisson, RabbitMQ(선택) |
 | Docs | springdoc-openapi (Swagger UI) |
 | Build | Gradle |
-| Test | JUnit, Mockito, Testcontainers, REST Docs |
+| Test | JUnit, Mockito, Testcontainers |
 
 ## 구조 요약
 - `src/main/java/kwh/cofshop`

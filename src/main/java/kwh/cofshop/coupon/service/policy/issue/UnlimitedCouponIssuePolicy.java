@@ -5,12 +5,10 @@ import kwh.cofshop.coupon.domain.policy.issue.CouponIssuePolicy;
 import kwh.cofshop.coupon.service.MemberCouponIssueService;
 import kwh.cofshop.member.domain.Member;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class UnlimitedCouponIssuePolicy implements CouponIssuePolicy {
 
     private final MemberCouponIssueService memberCouponIssueService;

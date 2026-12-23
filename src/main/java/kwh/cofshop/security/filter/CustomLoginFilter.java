@@ -16,7 +16,6 @@ import kwh.cofshop.security.service.RefreshTokenService;
 import kwh.cofshop.security.token.JwtTokenProvider;
 import kwh.cofshop.security.userdetails.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -32,7 +31,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 // Member ID, PASSWORD -> user validation
-@Slf4j
 @RequiredArgsConstructor
 public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
 
@@ -88,11 +86,11 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
         response.setHeader("Authorization", "Bearer " + token.getAccessToken());
         response.addHeader(
                 HttpHeaders.SET_COOKIE,
-                RefreshTokenCookiePolicy.issue(token.getRefreshToken(), isSecureRequest(request)).toString()
+                RefreshTokenCookiePolicy.issue(token.getRefreshToken(), request).toString()
         );
         response.setStatus(HttpServletResponse.SC_OK);
 
-        MemberLoginEvent memberLoginHistoryDto = MemberLoginEvent
+        MemberLoginEvent loginEvent = MemberLoginEvent
                 .builder()
                 .loginDt(LocalDateTime.now())
                 .device(truncateDevice(request.getHeader("User-Agent")))
@@ -100,9 +98,9 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
                 .memberId(customUserDetails.getId())
                 .build();
 
-        applicationEventPublisher.publishEvent(memberLoginHistoryDto);
+        applicationEventPublisher.publishEvent(loginEvent);
 
-        LoginResponseDto tokenResponse = LoginResponseDto.builder()
+        LoginResponseDto loginResponse = LoginResponseDto.builder()
                 .accessToken(token.getAccessToken())
                 .memberId(customUserDetails.getId())
                 .email(customUserDetails.getEmail())
@@ -111,7 +109,7 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        response.getWriter().write(objectMapper.writeValueAsString(tokenResponse));
+        response.getWriter().write(objectMapper.writeValueAsString(loginResponse));
     }
 
     // 긴 User-Agent로 컬럼 길이를 넘겨 로그인 이력을 남기지 않는 일을 막음
@@ -123,14 +121,6 @@ public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
 
     private void addRefreshToken(Long memberId, String token) {
         refreshTokenService.save(memberId, token);
-    }
-
-    private boolean isSecureRequest(HttpServletRequest request) {
-        if (request.isSecure()) {
-            return true;
-        }
-        String forwardedProto = request.getHeader("X-Forwarded-Proto");
-        return forwardedProto != null && "https".equalsIgnoreCase(forwardedProto);
     }
 }
 

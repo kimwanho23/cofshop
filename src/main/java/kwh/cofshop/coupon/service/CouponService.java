@@ -76,8 +76,7 @@ public class CouponService {
 
     @Transactional
     public void updateCouponState(Long couponId, CouponState newState) {
-        Coupon coupon = couponRepository.findById(couponId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.COUPON_NOT_FOUND));
+        Coupon coupon = findCoupon(couponId);
         coupon.updateCouponState(newState);
     }
 
@@ -97,8 +96,7 @@ public class CouponService {
 
     @Transactional
     public void cancelCoupon(Long couponId) {
-        Coupon coupon = couponRepository.findById(couponId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.COUPON_NOT_FOUND));
+        Coupon coupon = findCoupon(couponId);
         coupon.updateCouponState(CouponState.CANCELLED);
     }
 
@@ -121,5 +119,10 @@ public class CouponService {
                 projection.getCouponCreatedAt() == null ? null : projection.getCouponCreatedAt().atStartOfDay()
         );
         return responseDto;
+    }
+
+    private Coupon findCoupon(Long couponId) {
+        return couponRepository.findById(couponId)
+                .orElseThrow(() -> new BusinessException(BusinessErrorCode.COUPON_NOT_FOUND));
     }
 }

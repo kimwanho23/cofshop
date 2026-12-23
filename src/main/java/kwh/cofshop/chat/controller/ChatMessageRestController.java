@@ -28,11 +28,4 @@ public class ChatMessageRestController {
             @LoginMember Long memberId) {
         return chatMessageService.getChatMessages(roomId, lastMessageId, pageSize, memberId);
     }
-    //////////// @POST
-
-    //////////// @PUT, PATCH
-
-    //////////// @DELETE
-
-
 }

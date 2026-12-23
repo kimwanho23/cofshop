@@ -11,6 +11,9 @@ public record PortOnePayment(
         Amount amount
 ) {
 
+    public static final String STATUS_PAID = "PAID";
+    public static final String STATUS_CANCELLED = "CANCELLED";
+
     public Long paidAmount() {
         if (amount == null) {
             return null;

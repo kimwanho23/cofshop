@@ -150,7 +150,7 @@ class ConcurrencyIntegrationTest {
         for (int i = 0; i < 20; i++) {
             Long buyerId = saveMember().getId();
             tasks.add(() -> {
-                orderService.createInstanceOrder(buyerId, orderRequest(null, null, item(option, 1)));
+                orderService.createInstantOrder(buyerId, orderRequest(null, null, item(option, 1)));
                 return true;
             });
         }
@@ -175,7 +175,7 @@ class ConcurrencyIntegrationTest {
                 List<OrderItemRequestDto> items = reversed
                         ? List.of(item(second, 1), item(first, 1))
                         : List.of(item(first, 1), item(second, 1));
-                orderService.createInstanceOrder(buyerId, orderRequest(null, null, items.toArray(OrderItemRequestDto[]::new)));
+                orderService.createInstantOrder(buyerId, orderRequest(null, null, items.toArray(OrderItemRequestDto[]::new)));
                 return true;
             });
         }
@@ -198,7 +198,7 @@ class ConcurrencyIntegrationTest {
         for (int i = 0; i < 20; i++) {
             Long buyerId = saveMember().getId();
             tasks.add(() -> {
-                orderService.createInstanceOrder(buyerId, orderRequest(null, null, item(option, 1)));
+                orderService.createInstantOrder(buyerId, orderRequest(null, null, item(option, 1)));
                 return true;
             });
         }
@@ -232,7 +232,7 @@ class ConcurrencyIntegrationTest {
         List<Callable<Boolean>> tasks = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
             tasks.add(() -> {
-                orderService.createInstanceOrder(buyer.getId(), orderRequest(300, null, item(option, 1)));
+                orderService.createInstantOrder(buyer.getId(), orderRequest(300, null, item(option, 1)));
                 return true;
             });
         }
@@ -254,7 +254,7 @@ class ConcurrencyIntegrationTest {
         List<Callable<Boolean>> tasks = new ArrayList<>();
         for (int i = 0; i < 8; i++) {
             tasks.add(() -> {
-                orderService.createInstanceOrder(buyer.getId(), orderRequest(null, memberCouponId, item(option, 1)));
+                orderService.createInstantOrder(buyer.getId(), orderRequest(null, memberCouponId, item(option, 1)));
                 return true;
             });
         }
@@ -273,7 +273,7 @@ class ConcurrencyIntegrationTest {
         addPoint(buyer, 500);
         Long memberCouponId = saveMemberCoupon(buyer);
         ItemOption option = saveOption(10);
-        OrderResponseDto order = orderService.createInstanceOrder(buyer.getId(), orderRequest(500, memberCouponId, item(option, 1)));
+        OrderResponseDto order = orderService.createInstantOrder(buyer.getId(), orderRequest(500, memberCouponId, item(option, 1)));
         assertThat(stockOf(option)).isEqualTo(9);
         assertThat(pointOf(buyer)).isZero();
         assertThat(memberCouponRepository.findById(memberCouponId).orElseThrow().getState()).isEqualTo(CouponState.USED);

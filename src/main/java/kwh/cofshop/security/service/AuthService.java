@@ -11,7 +11,6 @@ import kwh.cofshop.security.cookie.RefreshTokenCookiePolicy;
 import kwh.cofshop.security.dto.TokenResponseDto;
 import kwh.cofshop.security.token.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +18,6 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final JwtTokenProvider jwtTokenProvider;
@@ -52,7 +50,7 @@ public class AuthService {
             response.setHeader("Authorization", "Bearer " + newAccessToken);
             response.addHeader(
                     HttpHeaders.SET_COOKIE,
-                    RefreshTokenCookiePolicy.issue(newRefreshToken, isSecureRequest(request)).toString()
+                    RefreshTokenCookiePolicy.issue(newRefreshToken, request).toString()
             );
 
             return TokenResponseDto.builder()
@@ -87,18 +85,10 @@ public class AuthService {
         return RefreshTokenCookiePolicy.extract(request);
     }
 
-    private boolean isSecureRequest(HttpServletRequest request) {
-        if (request.isSecure()) {
-            return true;
-        }
-        String forwardedProto = request.getHeader("X-Forwarded-Proto");
-        return forwardedProto != null && "https".equalsIgnoreCase(forwardedProto);
-    }
-
     private void expireRefreshTokenCookie(HttpServletResponse response, HttpServletRequest request) {
         response.addHeader(
                 HttpHeaders.SET_COOKIE,
-                RefreshTokenCookiePolicy.expire(isSecureRequest(request)).toString()
+                RefreshTokenCookiePolicy.expire(request).toString()
         );
     }
 

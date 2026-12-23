@@ -6,7 +6,6 @@ import kwh.cofshop.global.annotation.LoginMember;
 import kwh.cofshop.cart.dto.response.CartResponseDto;
 import kwh.cofshop.cart.service.CartService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +14,6 @@ import java.net.URI;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/carts")
-@Slf4j
 @SecurityRequirement(name = "Bearer Authentication")
 public class CartController {
 

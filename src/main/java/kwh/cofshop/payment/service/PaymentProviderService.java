@@ -71,7 +71,7 @@ public class PaymentProviderService {
     public boolean isPaymentCancelled(String merchantUid) {
         try {
             PortOnePayment payment = getPayment(merchantUid);
-            return "CANCELLED".equalsIgnoreCase(payment.status());
+            return PortOnePayment.STATUS_CANCELLED.equalsIgnoreCase(payment.status());
         } catch (BusinessException ignored) {
             return false;
         }

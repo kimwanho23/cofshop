@@ -7,4 +7,6 @@ public record PortOneCancellation(
         String id,
         String status
 ) {
+
+    public static final String STATUS_FAILED = "FAILED";
 }

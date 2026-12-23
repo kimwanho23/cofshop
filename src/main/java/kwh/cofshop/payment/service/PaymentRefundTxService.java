@@ -27,9 +27,7 @@ public class PaymentRefundTxService {
 
     @Transactional
     public void markRefundPending(Long paymentId, Long memberId) {
-        PaymentEntity paymentEntity = paymentEntityRepository
-                .findByIdAndMemberIdWithLock(paymentId, memberId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.PAYMENT_NOT_FOUND));
+        PaymentEntity paymentEntity = findPaymentWithLock(paymentId, memberId);
         Long orderId = getOrderId(paymentEntity);
 
         if (paymentEntity.getStatus() == PaymentStatus.CANCELLED) {
@@ -54,9 +52,7 @@ public class PaymentRefundTxService {
 
     @Transactional
     public void rollbackRefundPending(Long paymentId, Long memberId) {
-        PaymentEntity paymentEntity = paymentEntityRepository
-                .findByIdAndMemberIdWithLock(paymentId, memberId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.PAYMENT_NOT_FOUND));
+        PaymentEntity paymentEntity = findPaymentWithLock(paymentId, memberId);
         Long orderId = paymentEntity.getOrderId();
 
         if (paymentEntity.getStatus() == PaymentStatus.REFUND_PENDING) {
@@ -79,9 +75,7 @@ public class PaymentRefundTxService {
     }
 
     private void applyRefundConfirmation(Long paymentId, Long memberId, boolean enqueueOnFailure) {
-        PaymentEntity paymentEntity = paymentEntityRepository
-                .findByIdAndMemberIdWithLock(paymentId, memberId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.PAYMENT_NOT_FOUND));
+        PaymentEntity paymentEntity = findPaymentWithLock(paymentId, memberId);
         Long orderId = paymentEntity.getOrderId();
 
         if (paymentEntity.getStatus() == PaymentStatus.CANCELLED) {
@@ -122,6 +116,11 @@ public class PaymentRefundTxService {
             }
             throw e;
         }
+    }
+
+    private PaymentEntity findPaymentWithLock(Long paymentId, Long memberId) {
+        return paymentEntityRepository.findByIdAndMemberIdWithLock(paymentId, memberId)
+                .orElseThrow(() -> new BusinessException(BusinessErrorCode.PAYMENT_NOT_FOUND));
     }
 
     private static Long getOrderId(PaymentEntity paymentEntity) {

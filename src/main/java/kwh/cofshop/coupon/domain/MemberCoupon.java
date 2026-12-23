@@ -65,10 +65,6 @@ public class MemberCoupon {
                 .build();
     }
 
-    public boolean isAvailable() { // 사용 가능 여부
-        return this.state == CouponState.AVAILABLE;
-    }
-
     public void useCoupon() {
         if (this.state != CouponState.AVAILABLE) {
             throw new BusinessException(BusinessErrorCode.COUPON_NOT_AVAILABLE);

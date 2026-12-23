@@ -36,8 +36,7 @@ public class ItemController {
     @Operation(summary = "상품 정보 조회", description = "조회 결과")
     @GetMapping("/{itemId}")
     public ItemResponseDto inquiryItem(@PathVariable Long itemId) {
-        ItemResponseDto responseDto = itemService.getItem(itemId);
-        return responseDto;
+        return itemService.getItem(itemId);
     }
 
     // 많이 팔린 상품 조회 (기본적으로 10개씩 조회)
@@ -45,8 +44,7 @@ public class ItemController {
     @GetMapping("/populars")
     public List<ItemResponseDto> popularItems(
             @RequestParam(defaultValue = "10") int limit) {
-        List<ItemResponseDto> popularItem = itemService.getPopularItem(limit);
-        return popularItem;
+        return itemService.getPopularItem(limit);
     }
 
 
@@ -74,9 +72,7 @@ public class ItemController {
     @PostMapping("/search")
     public Page<ItemSearchResponseDto> searchItems(
             @Valid @RequestBody ItemSearchRequestDto itemSearchRequestDto) {
-        Page<ItemSearchResponseDto> itemSearchResponseDto =
-                itemService.searchItem(itemSearchRequestDto, itemSearchRequestDto.toPageable());
-        return itemSearchResponseDto;
+        return itemService.searchItem(itemSearchRequestDto, itemSearchRequestDto.toPageable());
     }
 
 
@@ -92,8 +88,7 @@ public class ItemController {
             @RequestPart(value = "images", required = false) List<MultipartFile> images) throws Exception {
 
         List<MultipartFile> safeImages = images == null ? Collections.emptyList() : images;
-        ItemResponseDto updatedItem = itemService.updateItem(memberId, itemId, itemRequestDto, safeImages);
-        return updatedItem;
+        return itemService.updateItem(memberId, itemId, itemRequestDto, safeImages);
     }
 
     // 판매 상태 변경

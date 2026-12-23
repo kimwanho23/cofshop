@@ -127,13 +127,14 @@ public class PaymentAdminService {
     private boolean isConsistent(PaymentEntity payment, PortOnePayment provider) {
         return switch (payment.getStatus()) {
             case PAID -> provider != null
-                    && "PAID".equalsIgnoreCase(provider.status())
+                    && PortOnePayment.STATUS_PAID.equalsIgnoreCase(provider.status())
                     && Objects.equals(payment.getPaidAmount(), provider.paidAmount())
                     && Objects.equals(payment.getImpUid(), provider.transactionId());
-            case CANCELLED -> provider != null && "CANCELLED".equalsIgnoreCase(provider.status());
+            case CANCELLED -> provider != null && PortOnePayment.STATUS_CANCELLED.equalsIgnoreCase(provider.status());
             // 아직 돈이 움직이지 않아야 하는 상태. PG에 없거나 미결제면 일치
             case READY, FAILED -> provider == null
-                    || (!"PAID".equalsIgnoreCase(provider.status()) && !"CANCELLED".equalsIgnoreCase(provider.status()));
+                    || (!PortOnePayment.STATUS_PAID.equalsIgnoreCase(provider.status())
+                    && !PortOnePayment.STATUS_CANCELLED.equalsIgnoreCase(provider.status()));
             // 환불 진행 중은 확정 전이므로 항상 확인 대상
             case REFUND_PENDING -> false;
         };

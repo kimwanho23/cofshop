@@ -28,14 +28,16 @@ public class JwtTokenProvider {
     private final Key key;
     private final JwtParser jwtParser;
     private static final String AUTHORITIES_KEY = "auth";
+    private static final String MEMBER_ID_KEY = "memberId";
     private static final String TOKEN_TYPE_KEY = "tokenType";
     private static final String TOKEN_TYPE_ACCESS = "ACCESS";
     private static final String TOKEN_TYPE_REFRESH = "REFRESH";
     private static final String BEARER_TYPE = "Bearer";
     private static final String ISSUED_AT_MILLIS_KEY = "issuedAtMillis";
     public static final long ACCESS_TOKEN_TTL_SECONDS = Duration.ofHours(1).toSeconds();
+    public static final long REFRESH_TOKEN_TTL_SECONDS = Duration.ofDays(7).toSeconds();
     private static final long AUTH_TOKEN_EXPIRATION = Duration.ofSeconds(ACCESS_TOKEN_TTL_SECONDS).toMillis();
-    private static final long REFRESH_TOKEN_EXPIRATION = Duration.ofDays(7).toMillis();
+    private static final long REFRESH_TOKEN_EXPIRATION = Duration.ofSeconds(REFRESH_TOKEN_TTL_SECONDS).toMillis();
 
     public JwtTokenProvider(JwtProperties jwtProperties) {
         this.key = Keys.hmacShaKeyFor(jwtProperties.getSecretKey().getBytes(StandardCharsets.UTF_8));
@@ -50,7 +52,7 @@ public class JwtTokenProvider {
         Claims claims = getClaims(accessToken);
 
         Collection<? extends GrantedAuthority> authorities = parseAuthorities(claims.get(AUTHORITIES_KEY));
-        Long memberId = claims.get("memberId", Long.class);
+        Long memberId = claims.get(MEMBER_ID_KEY, Long.class);
 
         CustomUserDetails principal = CustomUserDetails.builder()
                 .id(memberId)
@@ -59,23 +61,6 @@ public class JwtTokenProvider {
                 .build();
 
         return new UsernamePasswordAuthenticationToken(principal, "", authorities);
-    }
-
-    public Authentication getAuthenticationByRefreshToken(String refreshToken) {
-        Claims claims = getClaims(refreshToken);
-        Long memberId = claims.get("memberId", Long.class);
-
-        CustomUserDetails principal = CustomUserDetails.builder()
-                .id(memberId)
-                .email(claims.getSubject())
-                .authorities(List.of())
-                .build();
-
-        return new UsernamePasswordAuthenticationToken(principal, "", List.of());
-    }
-
-    public Long getTokenExpirationTime(String token) {
-        return getClaims(token).getExpiration().getTime();
     }
 
     public Claims getClaims(String accessToken) {
@@ -96,7 +81,7 @@ public class JwtTokenProvider {
         String accessToken = Jwts.builder()
                 .setSubject(authentication.getName())
                 .claim(AUTHORITIES_KEY, authorities)
-                .claim("memberId", userDetails.getId())
+                .claim(MEMBER_ID_KEY, userDetails.getId())
                 .claim(TOKEN_TYPE_KEY, TOKEN_TYPE_ACCESS)
                 .claim(ISSUED_AT_MILLIS_KEY, System.currentTimeMillis())
                 .setIssuedAt(new Date(System.currentTimeMillis()))
@@ -106,7 +91,7 @@ public class JwtTokenProvider {
 
         String refreshToken = Jwts.builder()
                 .setSubject(authentication.getName())
-                .claim("memberId", userDetails.getId())
+                .claim(MEMBER_ID_KEY, userDetails.getId())
                 .claim(TOKEN_TYPE_KEY, TOKEN_TYPE_REFRESH)
                 .setExpiration(new Date(System.currentTimeMillis() + REFRESH_TOKEN_EXPIRATION))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS512)
@@ -127,7 +112,7 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .setSubject(email)
                 .claim(AUTHORITIES_KEY, authorities)
-                .claim("memberId", memberId)
+                .claim(MEMBER_ID_KEY, memberId)
                 .claim(TOKEN_TYPE_KEY, TOKEN_TYPE_ACCESS)
                 .claim(ISSUED_AT_MILLIS_KEY, System.currentTimeMillis())
                 .setIssuedAt(new Date())
@@ -139,7 +124,7 @@ public class JwtTokenProvider {
     public String createRefreshToken(Long memberId, String email) {
         return Jwts.builder()
                 .setSubject(email)
-                .claim("memberId", memberId)
+                .claim(MEMBER_ID_KEY, memberId)
                 .claim(TOKEN_TYPE_KEY, TOKEN_TYPE_REFRESH)
                 .setExpiration(new Date(System.currentTimeMillis() + REFRESH_TOKEN_EXPIRATION))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS512)
@@ -157,11 +142,7 @@ public class JwtTokenProvider {
     }
 
     public Long getMemberId(String token) {
-        return getClaims(token).get("memberId", Long.class);
-    }
-
-    public String getSubject(String token) {
-        return getClaims(token).getSubject();
+        return getClaims(token).get(MEMBER_ID_KEY, Long.class);
     }
 
     public boolean validateToken(String token) {

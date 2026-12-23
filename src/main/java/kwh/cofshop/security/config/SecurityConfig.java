@@ -14,7 +14,6 @@ import kwh.cofshop.security.token.AccessTokenRevocationStore;
 import kwh.cofshop.security.token.JwtTokenProvider;
 import kwh.cofshop.security.userdetails.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
@@ -37,7 +36,6 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 @RequiredArgsConstructor
 @EnableWebSecurity
 @EnableMethodSecurity
-@Slf4j
 public class SecurityConfig {
 
     private final JwtTokenProvider jwtTokenProvider;

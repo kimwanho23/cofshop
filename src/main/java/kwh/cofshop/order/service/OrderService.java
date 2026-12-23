@@ -36,6 +36,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OrderService {
 
+    private static final String UNPAID_ORDER_CANCEL_REASON = "결제 시간 초과 자동 취소";
     private static final String FREE_ORDER_REFUND_REASON = "무료 주문 환불 완료";
 
     // Order 관련
@@ -49,7 +50,7 @@ public class OrderService {
     private final MemberPointPort memberPointPort;
     private final CouponApi couponApi;
 
-    // 쿠폰 할인 정책
+    // 결제 상태 확인
     private final OrderPaymentStatusPort orderPaymentStatusPort;
 
     private final ApplicationEventPublisher eventPublisher;
@@ -57,7 +58,7 @@ public class OrderService {
     // 바로구매 로직
     @DistributedLock(keyName = "'order:create:' + #memberId")
     @Transactional
-    public OrderResponseDto createInstanceOrder(Long memberId, OrderRequestDto orderRequestDto) {
+    public OrderResponseDto createInstantOrder(Long memberId, OrderRequestDto orderRequestDto) {
         Member member = memberReadPort.getByIdWithLock(memberId);
 
         // 옵션 조회
@@ -92,8 +93,7 @@ public class OrderService {
 
         // 저장 및 반환
         return orderMapper.toResponseDto(orderRepository.save(order));
-    } // 주문 생성을 위한 기틀
-
+    }
 
     @DistributedLock(keyName = "'order:' + #orderId")
     @Transactional // 주문 취소
@@ -133,13 +133,9 @@ public class OrderService {
         }
 
         OrderState state = order.getOrderState();
-        if (state == OrderState.WAITING_FOR_PAY) {
-            cancelAndRestore(order, "결제 시간 초과 자동 취소");
-            return true;
-        }
-
-        if (state == OrderState.PAYMENT_PENDING && orderPaymentStatusPort.hasReadyPayment(orderId)) {
-            cancelAndRestore(order, "결제 시간 초과 자동 취소");
+        if (state == OrderState.WAITING_FOR_PAY
+                || (state == OrderState.PAYMENT_PENDING && orderPaymentStatusPort.hasReadyPayment(orderId))) {
+            cancelAndRestore(order, UNPAID_ORDER_CANCEL_REASON);
             return true;
         }
 
@@ -184,8 +180,8 @@ public class OrderService {
 
     // 멤버의 주문 목록
     @Transactional(readOnly = true)
-    public Page<OrderResponseDto> memberOrders(Long id, Pageable pageable) {
-        return orderRepository.findOrderListById(id, pageable);
+    public Page<OrderResponseDto> memberOrders(Long memberId, Pageable pageable) {
+        return orderRepository.findOrdersByMemberId(memberId, pageable);
     }
 
     // 모든 주문 리스트 보기
@@ -238,7 +234,7 @@ public class OrderService {
             return;
         }
 
-        if (isRefundRequestInProgress(order.getRefundRequestStatus())) {
+        if (order.isRefundRequestInProgress()) {
             throw new BusinessException(BusinessErrorCode.ORDER_REFUND_REQUEST_IN_PROGRESS);
         }
 
@@ -351,10 +347,5 @@ public class OrderService {
             case SHIPPING -> targetState == OrderState.DELIVERED;
             default -> false;
         };
-    }
-
-    private boolean isRefundRequestInProgress(OrderRefundRequestStatus refundRequestStatus) {
-        return refundRequestStatus == OrderRefundRequestStatus.REQUESTED
-                || refundRequestStatus == OrderRefundRequestStatus.APPROVED;
     }
 }

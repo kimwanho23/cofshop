@@ -26,7 +26,7 @@ class CustomAccessDeniedHandlerTest {
     private HandlerExceptionResolver handlerExceptionResolver;
 
     @Test
-    @DisplayName("?멸? ?ㅽ뙣???꾩뿭 ?덉쇅 泥섎━濡??꾩엫?쒕떎")
+    @DisplayName("인가 실패: 전역 예외 처리로 위임")
     void handle_delegatesToHandlerExceptionResolver() throws Exception {
         CustomAccessDeniedHandler deniedHandler = new CustomAccessDeniedHandler(handlerExceptionResolver);
         MockHttpServletRequest request = new MockHttpServletRequest();

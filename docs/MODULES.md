@@ -6,7 +6,7 @@
 - config: 보안, Swagger, Redis, WebSocket, QueryDSL, CORS, PortOne 설정
 - global: 공통 애노테이션/예외/에러코드/공통 도메인 타입
 - aspect: 분산락/로깅/트랜잭션 보조 AOP
-- argumentResolver: 로그인 사용자 주입과 분산락 키 파싱
+- argumentresolver: 로그인 사용자 주입과 분산락 키 파싱
 - file: 업로드 파일 메타데이터/저장소 추상화
 
 ## Spring Modulith 경계(현재)

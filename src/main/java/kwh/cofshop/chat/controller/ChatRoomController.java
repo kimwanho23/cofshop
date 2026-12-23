@@ -19,9 +19,6 @@ public class ChatRoomController {
 
     private final ChatRoomService chatRoomService;
 
-    //////////// @GET
-
-
     //////////// @POST
 
     // 채팅방 생성
@@ -57,8 +54,4 @@ public class ChatRoomController {
         chatRoomService.closeChatRoom(roomId);
         return ResponseEntity.noContent().build();
     }
-
-    //////////// @DELETE
-
-
 }

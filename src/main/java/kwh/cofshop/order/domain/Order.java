@@ -178,7 +178,7 @@ public class Order extends BaseTimeEntity {
         if (this.getOrderState() != OrderState.WAITING_FOR_PAY) {
             throw new BusinessException(BusinessErrorCode.PAYMENT_FAIL);
         }
-        this.changeOrderState(OrderState.PAYMENT_PENDING); // Order 테이블에 결제 저장
+        this.changeOrderState(OrderState.PAYMENT_PENDING);
     }
 
 
@@ -252,7 +252,7 @@ public class Order extends BaseTimeEntity {
             throw new BusinessException(BusinessErrorCode.ORDER_REFUND_REQUEST_NOT_ALLOWED);
         }
 
-        if (this.refundRequestStatus == OrderRefundRequestStatus.REQUESTED || this.refundRequestStatus == OrderRefundRequestStatus.APPROVED) {
+        if (isRefundRequestInProgress()) {
             throw new BusinessException(BusinessErrorCode.ORDER_REFUND_REQUEST_ALREADY_REQUESTED);
         }
 

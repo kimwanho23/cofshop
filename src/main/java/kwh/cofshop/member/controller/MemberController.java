@@ -12,7 +12,6 @@ import kwh.cofshop.member.event.MemberLoginEvent;
 import kwh.cofshop.member.service.MemberLoginHistoryService;
 import kwh.cofshop.member.service.MemberService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 import java.util.List;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/members")
 @RequiredArgsConstructor

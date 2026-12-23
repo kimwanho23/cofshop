@@ -55,11 +55,7 @@ public class OrderItemService {
                         ItemPurchasedQuantityProjection::getItemId,
                         ItemPurchasedQuantityProjection::getQuantity
                 ));
-        Map<Long, Long> requestedQuantityByItemId = dtoList.stream()
-                .collect(Collectors.groupingBy(
-                        OrderItemRequestDto::getItemId,
-                        Collectors.summingLong(OrderItemRequestDto::getQuantity)
-                ));
+        Map<Long, Long> requestedQuantityByItemId = sumRequestedQuantityByItemId(dtoList);
 
         itemLimitByItemId.forEach((itemId, itemLimit) -> {
             long totalQuantity = purchasedQuantityByItemId.getOrDefault(itemId, 0L)
@@ -75,11 +71,7 @@ public class OrderItemService {
         validateOrderItemDtos(dtoList);
         Map<Long, ItemOption> optionMap = options.stream()
                 .collect(Collectors.toMap(ItemOption::getId, Function.identity()));
-        Map<Long, Long> requestedQuantityByItemId = dtoList.stream()
-                .collect(Collectors.groupingBy(
-                        OrderItemRequestDto::getItemId,
-                        Collectors.summingLong(OrderItemRequestDto::getQuantity)
-                ));
+        Map<Long, Long> requestedQuantityByItemId = sumRequestedQuantityByItemId(dtoList);
 
         List<OrderItem> result = new ArrayList<>();
         for (OrderItemRequestDto dto : dtoList) {
@@ -112,6 +104,14 @@ public class OrderItemService {
 
         itemReadPort.findItemOptionsByIdsWithLock(List.copyOf(restoredQuantityByOptionId.keySet()))
                 .forEach(option -> option.addStock(restoredQuantityByOptionId.get(option.getId())));
+    }
+
+    private Map<Long, Long> sumRequestedQuantityByItemId(List<OrderItemRequestDto> dtoList) {
+        return dtoList.stream()
+                .collect(Collectors.groupingBy(
+                        OrderItemRequestDto::getItemId,
+                        Collectors.summingLong(OrderItemRequestDto::getQuantity)
+                ));
     }
 
     private void validateOrderItemDtos(List<OrderItemRequestDto> dtoList) {

@@ -36,10 +36,6 @@ import java.util.Objects;
 @Slf4j
 public class PaymentService {
 
-    private static final String PORTONE_PAYMENT_STATUS_PAID = "PAID";
-    private static final String PORTONE_PAYMENT_STATUS_CANCELLED = "CANCELLED";
-    private static final String PORTONE_CANCELLATION_STATUS_FAILED = "FAILED";
-
     private final OrderPaymentPreparePort orderPaymentPreparePort;
     private final OrderStatePort orderStatePort;
     private final OrderRefundPort orderRefundPort;
@@ -132,7 +128,7 @@ public class PaymentService {
         }
 
         if (orderStatus == OrderStatus.CANCELLED
-                && PORTONE_PAYMENT_STATUS_CANCELLED.equalsIgnoreCase(payment.status())) {
+                && PortOnePayment.STATUS_CANCELLED.equalsIgnoreCase(payment.status())) {
             paymentVerificationTxService.syncCancelledOrderPayment(
                     paymentEntityId,
                     memberId,
@@ -143,7 +139,7 @@ public class PaymentService {
             return;
         }
 
-        if (!PORTONE_PAYMENT_STATUS_PAID.equalsIgnoreCase(payment.status())) {
+        if (!PortOnePayment.STATUS_PAID.equalsIgnoreCase(payment.status())) {
             throw new BusinessException(BusinessErrorCode.PAYMENT_FAIL);
         }
 
@@ -178,7 +174,7 @@ public class PaymentService {
         }
 
         PortOnePayment payment = paymentProviderService.findPayment(paymentEntity.getMerchantUid()).orElse(null);
-        if (payment == null || !PORTONE_PAYMENT_STATUS_PAID.equalsIgnoreCase(payment.status())) {
+        if (payment == null || !PortOnePayment.STATUS_PAID.equalsIgnoreCase(payment.status())) {
             return;
         }
 
@@ -222,16 +218,20 @@ public class PaymentService {
             Long paidAmount
     ) {
         PortOneCancellation cancellation = paymentProviderService.cancelPayment(merchantUid);
-        if (PORTONE_CANCELLATION_STATUS_FAILED.equalsIgnoreCase(cancellation.status())) {
+        if (PortOneCancellation.STATUS_FAILED.equalsIgnoreCase(cancellation.status())) {
             throw new BusinessException(BusinessErrorCode.PAYMENT_REFUND_FAIL);
         }
 
-        PortOnePayment cancelledPayment = paymentProviderService.getPayment(merchantUid);
-        if (!PORTONE_PAYMENT_STATUS_CANCELLED.equalsIgnoreCase(cancelledPayment.status())) {
-            throw new BusinessException(BusinessErrorCode.PAYMENT_REFUND_FAIL);
-        }
+        requireCancelledAtProvider(merchantUid);
 
         paymentVerificationTxService.settleCancelledOrderPayment(paymentId, memberId, impUid, pgTxId, paidAmount);
+    }
+
+    private void requireCancelledAtProvider(String merchantUid) {
+        PortOnePayment payment = paymentProviderService.getPayment(merchantUid);
+        if (!PortOnePayment.STATUS_CANCELLED.equalsIgnoreCase(payment.status())) {
+            throw new BusinessException(BusinessErrorCode.PAYMENT_REFUND_FAIL);
+        }
     }
 
     private boolean isAlreadyCancelledVerification(
@@ -247,7 +247,7 @@ public class PaymentService {
             return false;
         }
 
-        if (!PORTONE_PAYMENT_STATUS_CANCELLED.equalsIgnoreCase(payment.status())) {
+        if (!PortOnePayment.STATUS_CANCELLED.equalsIgnoreCase(payment.status())) {
             return false;
         }
 
@@ -333,7 +333,7 @@ public class PaymentService {
     private void resumePendingRefund(Long paymentId, Long memberId, PaymentEntity paymentEntity) {
         String merchantUid = paymentEntity.getMerchantUid();
         PortOnePayment payment = paymentProviderService.getPayment(merchantUid);
-        if (!PORTONE_PAYMENT_STATUS_CANCELLED.equalsIgnoreCase(payment.status())) {
+        if (!PortOnePayment.STATUS_CANCELLED.equalsIgnoreCase(payment.status())) {
             executeRefundCancellation(paymentId, memberId, paymentEntity);
             return;
         }
@@ -354,15 +354,12 @@ public class PaymentService {
             throw e;
         }
 
-        if (PORTONE_CANCELLATION_STATUS_FAILED.equalsIgnoreCase(cancellation.status())) {
+        if (PortOneCancellation.STATUS_FAILED.equalsIgnoreCase(cancellation.status())) {
             paymentRefundTxService.rollbackRefundPending(paymentId, memberId);
             throw new BusinessException(BusinessErrorCode.PAYMENT_REFUND_FAIL);
         }
 
-        PortOnePayment payment = paymentProviderService.getPayment(paymentEntity.getMerchantUid());
-        if (!PORTONE_PAYMENT_STATUS_CANCELLED.equalsIgnoreCase(payment.status())) {
-            throw new BusinessException(BusinessErrorCode.PAYMENT_REFUND_FAIL);
-        }
+        requireCancelledAtProvider(paymentEntity.getMerchantUid());
 
         paymentRefundTxService.confirmRefund(paymentId, memberId);
     }

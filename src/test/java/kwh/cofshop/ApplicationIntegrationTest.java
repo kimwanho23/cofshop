@@ -33,6 +33,9 @@ import kwh.cofshop.statistics.dto.DailySalesResponseDto;
 import kwh.cofshop.statistics.dto.TopItemResponseDto;
 import kwh.cofshop.statistics.service.StatisticsService;
 import org.springframework.data.domain.Page;
+import kwh.cofshop.item.dto.request.CategoryRequestDto;
+import kwh.cofshop.item.dto.response.CategoryResponseDto;
+import kwh.cofshop.item.service.CategoryService;
 import kwh.cofshop.payment.dto.request.PaymentVerifyRequestDto;
 import kwh.cofshop.order.dto.request.OrderItemRequestDto;
 import kwh.cofshop.order.dto.request.OrderRequestDto;
@@ -159,6 +162,9 @@ class ApplicationIntegrationTest {
     private ItemService itemService;
 
     @Autowired
+    private CategoryService categoryService;
+
+    @Autowired
     private StatisticsService statisticsService;
 
     @Autowired
@@ -203,7 +209,7 @@ class ApplicationIntegrationTest {
         Member buyer = saveMember();
         ItemOption option = saveOption(10);
 
-        OrderResponseDto created = orderService.createInstanceOrder(buyer.getId(), orderRequest(option, 2, null));
+        OrderResponseDto created = orderService.createInstantOrder(buyer.getId(), orderRequest(option, 2, null));
         assertThat(stockOf(option)).isEqualTo(8);
 
         orderService.cancelOrder(buyer.getId(), created.getOrderId(), "단순 변심");
@@ -250,7 +256,7 @@ class ApplicationIntegrationTest {
                 memberRepository.findById(buyer.getId()).orElseThrow().updatePoint(5000));
         ItemOption option = saveOption(10);
 
-        OrderResponseDto created = orderService.createInstanceOrder(buyer.getId(), orderRequest(option, 1, 1000));
+        OrderResponseDto created = orderService.createInstantOrder(buyer.getId(), orderRequest(option, 1, 1000));
         Long orderId = created.getOrderId();
         assertThat(orderRepository.findById(orderId).orElseThrow().getOrderState()).isEqualTo(OrderState.PAID);
 
@@ -656,6 +662,54 @@ class ApplicationIntegrationTest {
         assertThat(statistics.getCollectionStatistics(Item.class.getName() + ".reviews").getLoadCount()).isZero();
         assertThat(reviewService.getReviewsByItem(itemId, PageRequest.of(0, 20)).getTotalElements()).isEqualTo(2);
         assertThat(itemRepository.findById(itemId).orElseThrow().getReviewCount()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("주문 목록: 회원은 자신의 주문만, 관리자는 전체 주문을 최신순으로 조회")
+    void orderList_memberAndAdmin() {
+        ItemOption option = saveOption(10);
+        Member buyer = saveMember();
+        Member other = saveMember();
+        Long first = orderService.createInstantOrder(buyer.getId(), orderRequest(option, 1, null)).getOrderId();
+        Long second = orderService.createInstantOrder(buyer.getId(), orderRequest(option, 1, null)).getOrderId();
+        Long others = orderService.createInstantOrder(other.getId(), orderRequest(option, 1, null)).getOrderId();
+
+        Page<OrderResponseDto> memberOrders = orderService.memberOrders(buyer.getId(), PageRequest.of(0, 20));
+        Page<OrderResponseDto> allOrders = orderService.allOrderList(PageRequest.of(0, 3));
+
+        assertThat(memberOrders.getTotalElements()).isEqualTo(2);
+        assertThat(memberOrders.getContent()).extracting(OrderResponseDto::getOrderId).containsExactly(second, first);
+        assertThat(allOrders.getTotalElements()).isEqualTo(orderRepository.count());
+        assertThat(allOrders.getContent()).extracting(OrderResponseDto::getOrderId)
+                .containsExactly(others, second, first);
+    }
+
+    @Test
+    @DisplayName("카테고리 조회: 단건·하위·전체 조회가 같은 값을 돌려줌")
+    void categoryResponses_haveSameFields() {
+        Long parentId = categoryService.createCategory(categoryRequest("상위 카테고리", null)).getId();
+        Long childId = categoryService.createCategory(categoryRequest("하위 카테고리", parentId)).getId();
+
+        List<CategoryResponseDto> found = List.of(
+                categoryService.getCategoryById(childId),
+                categoryService.getCategoryChild(parentId).get(0),
+                categoryService.getAllCategoryTest().stream()
+                        .filter(category -> category.getId().equals(childId)).findFirst().orElseThrow()
+        );
+
+        assertThat(found).allSatisfy(category -> {
+            assertThat(category.getId()).isEqualTo(childId);
+            assertThat(category.getParentCategoryId()).isEqualTo(parentId);
+            assertThat(category.getName()).isEqualTo("하위 카테고리");
+            assertThat(category.getDepth()).isEqualTo(2);
+        });
+    }
+
+    private CategoryRequestDto categoryRequest(String name, Long parentCategoryId) {
+        CategoryRequestDto request = new CategoryRequestDto();
+        request.setName(name);
+        request.setParentCategoryId(parentCategoryId);
+        return request;
     }
 
     private Statistics enabledStatistics() {

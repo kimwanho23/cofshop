@@ -4,7 +4,6 @@ import kwh.cofshop.member.domain.MemberState;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -14,7 +13,6 @@ import java.util.Collection;
 @Getter
 @AllArgsConstructor
 @Builder
-@Slf4j
 public class CustomUserDetails implements UserDetails {
     private Long id;
     private String email;

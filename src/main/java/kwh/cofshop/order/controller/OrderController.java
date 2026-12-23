@@ -72,7 +72,7 @@ public class OrderController {
             @LoginMember Long memberId,
             @Valid @RequestBody OrderRequestDto requestDto) {
 
-        OrderResponseDto responseDto = orderService.createInstanceOrder(memberId, requestDto);
+        OrderResponseDto responseDto = orderService.createInstantOrder(memberId, requestDto);
 
         return ResponseEntity.created(URI.create("/api/orders/" + responseDto.getOrderId()))
                 .body(responseDto);
@@ -133,6 +133,4 @@ public class OrderController {
         orderService.processRefundRequestByAdmin(orderId, requestDto.toDomainStatus(), requestDto.getProcessReason());
         return ResponseEntity.noContent().build();
     }
-
-    //////////// @DELETE
 }

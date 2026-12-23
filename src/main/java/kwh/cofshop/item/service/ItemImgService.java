@@ -146,11 +146,6 @@ public class ItemImgService {
         return addItemImages(item, dto.getAddItemImgs(), imageFiles, memberId); // 이미지 추가
     }
 
-    @Transactional
-    public List<ItemImg> updateItemImages(Item item, ItemUpdateRequestDto dto, List<MultipartFile> imageFiles) throws IOException {
-        return updateItemImages(item, dto, imageFiles, null);
-    }
-
     public void deleteStoredFiles(List<ItemImg> itemImgs) {
         if (itemImgs == null || itemImgs.isEmpty()) {
             return;

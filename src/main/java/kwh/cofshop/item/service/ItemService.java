@@ -20,7 +20,6 @@ import kwh.cofshop.item.vo.ItemImgUploadVO;
 import kwh.cofshop.member.api.MemberReadPort;
 import kwh.cofshop.member.domain.Member;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -37,7 +36,6 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class ItemService { // 통합 Item 서비스
     private final ItemRepository itemRepository;
 
@@ -57,9 +55,9 @@ public class ItemService { // 통합 Item 서비스
     private final PopularItemPort popularItemPort;
 
     @Transactional
-    public ItemResponseDto saveItem(ItemRequestDto itemRequestDto, Long id, List<MultipartFile> images) throws IOException {
+    public ItemResponseDto saveItem(ItemRequestDto itemRequestDto, Long memberId, List<MultipartFile> images) throws IOException {
         // 상품 등록자
-        Member member = memberReadPort.getById(id);
+        Member member = memberReadPort.getById(memberId);
 
         List<ItemImgRequestDto> imgRequestDtoList = itemRequestDto.getItemImages();
         if (imgRequestDtoList == null || imgRequestDtoList.isEmpty()) {
@@ -67,12 +65,12 @@ public class ItemService { // 통합 Item 서비스
         }
         List<MultipartFile> safeImages = images == null ? Collections.emptyList() : images;
         boolean hasDirectImages = !safeImages.isEmpty();
-        boolean containsTempImageIds = imgRequestDtoList.stream().anyMatch(imgRequestDto -> imgRequestDto.getTempFileId() != null);
-        boolean hasTempImageIds = hasTempImageIds(imgRequestDtoList);
-        if (hasDirectImages && containsTempImageIds) {
+        boolean anyTempImageIds = imgRequestDtoList.stream().anyMatch(imgRequestDto -> imgRequestDto.getTempFileId() != null);
+        boolean allTempImageIds = haveAllTempImageIds(imgRequestDtoList);
+        if (hasDirectImages && anyTempImageIds) {
             throw new BadRequestException(BadRequestErrorCode.INPUT_INVALID_VALUE);
         }
-        if (hasDirectImages == hasTempImageIds) {
+        if (hasDirectImages == allTempImageIds) {
             throw new BadRequestException(BadRequestErrorCode.INPUT_INVALID_VALUE);
         }
         if (hasDirectImages && imgRequestDtoList.size() != safeImages.size()) {
@@ -86,7 +84,7 @@ public class ItemService { // 통합 Item 서비스
         List<Category> categories = getValidatedCategories(itemRequestDto.getCategoryIds());
 
         // 1. 상품 저장
-        Item savedItem = getSavedItem(itemRequestDto, member);
+        Item savedItem = saveNewItem(itemRequestDto, member);
 
         List<ItemImg> savedImages = Collections.emptyList();
         List<Long> consumedTempFileIds = Collections.emptyList();
@@ -101,7 +99,7 @@ public class ItemService { // 통합 Item 서비스
                 savedImages = itemImgService.saveItemImages(savedItem, imgUploadVOList);
             } else {
                 List<Long> tempFileIds = extractTempFileIds(imgRequestDtoList);
-                List<UploadFile> tempUploadFiles = tempUploadFileService.resolveOwnedTempFiles(id, tempFileIds);
+                List<UploadFile> tempUploadFiles = tempUploadFileService.resolveOwnedTempFiles(memberId, tempFileIds);
                 savedImages = itemImgService.saveItemImagesFromStoredFiles(savedItem, imgRequestDtoList, tempUploadFiles);
                 consumedTempFileIds = tempFileIds;
             }
@@ -116,7 +114,7 @@ public class ItemService { // 통합 Item 서비스
             itemCategoryRepository.saveAll(itemCategories);
 
             if (!consumedTempFileIds.isEmpty()) {
-                tempUploadFileService.consumeOwnedTempFiles(id, consumedTempFileIds);
+                tempUploadFileService.consumeOwnedTempFiles(memberId, consumedTempFileIds);
             }
 
             // 5. Response 생성 및 반환
@@ -133,8 +131,7 @@ public class ItemService { // 통합 Item 서비스
     @Transactional
     public ItemResponseDto updateItem(Long memberId, Long itemId, ItemUpdateRequestDto dto, List<MultipartFile> newImages) throws IOException {
         // 1. 상품 조회
-        Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
+        Item item = findItem(itemId);
         List<MultipartFile> safeNewImages = newImages == null ? Collections.emptyList() : newImages;
         boolean hasDirectImages = !safeNewImages.isEmpty();
 
@@ -160,7 +157,7 @@ public class ItemService { // 통합 Item 서비스
 
             Item updatedItem = itemRepository.save(item);
 
-            // 6. Response 반환
+            // 5. Response 반환
             return itemMapper.toResponseDto(updatedItem);
         } catch (Exception e) {
             if (hasDirectImages) {
@@ -170,9 +167,7 @@ public class ItemService { // 통합 Item 서비스
         }
     }
 
-    // 처음 등록할 때 save
-    @Transactional
-    private Item getSavedItem(ItemRequestDto itemRequestDto, Member seller) {
+    private Item saveNewItem(ItemRequestDto itemRequestDto, Member seller) {
         Item item = itemMapper.toEntity(itemRequestDto); // DTO 엔티티 변환
         item.setSeller(seller); // 연관관계 편의 메서드
         return itemRepository.save(item);
@@ -225,23 +220,21 @@ public class ItemService { // 통합 Item 서비스
     // 판매 상태 변경
     @Transactional
     public void changeItemState(Long id, ItemState itemState) {
-        Item item = itemRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
+        Item item = findItem(id);
         item.changeItemState(itemState);
     }
 
     // 아이템 삭제
     @Transactional
     public void deleteItem(Long id) {
-        Item item = itemRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
+        Item item = findItem(id);
         List<ItemImg> itemImages = itemImgRepository.findByItemId(id);
         itemRepository.delete(item);
         itemImgService.deleteStoredFilesAfterCommit(itemImages);
     }
 
 
-    private boolean hasTempImageIds(List<ItemImgRequestDto> imgRequestDtoList) {
+    private boolean haveAllTempImageIds(List<ItemImgRequestDto> imgRequestDtoList) {
         return imgRequestDtoList.stream()
                 .allMatch(imgRequestDto -> imgRequestDto.getTempFileId() != null);
     }
@@ -251,5 +244,9 @@ public class ItemService { // 통합 Item 서비스
                 .map(ItemImgRequestDto::getTempFileId)
                 .collect(Collectors.toList());
     }
-}
 
+    private Item findItem(Long itemId) {
+        return itemRepository.findById(itemId)
+                .orElseThrow(() -> new BusinessException(BusinessErrorCode.ITEM_NOT_FOUND));
+    }
+}

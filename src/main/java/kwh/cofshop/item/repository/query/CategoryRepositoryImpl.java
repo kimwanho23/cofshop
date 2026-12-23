@@ -1,8 +1,8 @@
 package kwh.cofshop.item.repository.query;
 
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.QBean;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import kwh.cofshop.item.domain.Category;
 import kwh.cofshop.item.domain.QCategory;
 import kwh.cofshop.item.dto.response.CategoryResponseDto;
 import lombok.RequiredArgsConstructor;
@@ -18,27 +18,11 @@ public class CategoryRepositoryImpl implements CategoryRepositoryCustom {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public List<Category> findAllCategoryWithChild() {
-        QCategory category = QCategory.category;
-
-        return queryFactory.selectFrom(category).distinct()
-                .leftJoin(category.children).fetchJoin() // ?먯떇 移댄뀒怨좊━瑜???踰덉뿉 媛?몄삤湲?
-                .where(category.parent.isNull()) // 理쒖긽??遺紐?移댄뀒怨좊━留?媛?몄삤湲?
-                .fetch();
-    }
-
-    @Override
     public Optional<CategoryResponseDto> findCategoryResponseById(Long categoryId) {
         QCategory category = QCategory.category;
 
         return Optional.ofNullable(queryFactory
-                .select(Projections.fields(
-                        CategoryResponseDto.class,
-                        category.id,
-                        category.parent.id.as("parentCategoryId"),
-                        category.name,
-                        category.depth
-                ))
+                .select(categoryResponse(category))
                 .from(category)
                 .where(category.id.eq(categoryId))
                 .fetchOne());
@@ -49,13 +33,7 @@ public class CategoryRepositoryImpl implements CategoryRepositoryCustom {
         QCategory category = QCategory.category;
 
         return queryFactory
-                .select(Projections.fields(
-                        CategoryResponseDto.class,
-                        category.id,
-                        category.parent.id.as("parentCategoryId"),
-                        category.name,
-                        category.depth
-                ))
+                .select(categoryResponse(category))
                 .from(category)
                 .where(category.parent.id.eq(parentId))
                 .orderBy(category.id.asc())
@@ -67,13 +45,7 @@ public class CategoryRepositoryImpl implements CategoryRepositoryCustom {
         QCategory category = QCategory.category;
 
         return queryFactory
-                .select(Projections.fields(
-                        CategoryResponseDto.class,
-                        category.id,
-                        category.parent.id.as("parentCategoryId"),
-                        category.name,
-                        category.depth
-                ))
+                .select(categoryResponse(category))
                 .from(category)
                 .orderBy(category.id.asc())
                 .fetch();
@@ -89,5 +61,15 @@ public class CategoryRepositoryImpl implements CategoryRepositoryCustom {
                 .fetchFirst(); // limit 1
 
         return fetchOne != null;
+    }
+
+    private QBean<CategoryResponseDto> categoryResponse(QCategory category) {
+        return Projections.fields(
+                CategoryResponseDto.class,
+                category.id,
+                category.parent.id.as("parentCategoryId"),
+                category.name,
+                category.depth
+        );
     }
 }
