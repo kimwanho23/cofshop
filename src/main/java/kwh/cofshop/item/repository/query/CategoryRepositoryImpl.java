@@ -2,7 +2,6 @@ package kwh.cofshop.item.repository.query;
 
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import kwh.cofshop.item.domain.Category;
 import kwh.cofshop.item.domain.QCategory;
 import kwh.cofshop.item.dto.response.CategoryResponseDto;
 import lombok.RequiredArgsConstructor;
@@ -16,16 +15,6 @@ import java.util.Optional;
 public class CategoryRepositoryImpl implements CategoryRepositoryCustom {
 
     private final JPAQueryFactory queryFactory;
-
-    @Override
-    public List<Category> findAllCategoryWithChild() {
-        QCategory category = QCategory.category;
-
-        return queryFactory.selectFrom(category).distinct()
-                .leftJoin(category.children).fetchJoin() // ?먯떇 移댄뀒怨좊━瑜???踰덉뿉 媛?몄삤湲?
-                .where(category.parent.isNull()) // 理쒖긽??遺紐?移댄뀒怨좊━留?媛?몄삤湲?
-                .fetch();
-    }
 
     @Override
     public Optional<CategoryResponseDto> findCategoryResponseById(Long categoryId) {

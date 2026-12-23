@@ -28,7 +28,4 @@ public interface CategoryRepository extends JpaRepository<Category, Long>, Categ
             ORDER BY depth ASC
             """, nativeQuery = true)
     List<CategoryPathProjection> findCategoryPath(@Param("categoryId") Long categoryId);
-
-    @Query(value = "SELECT * FROM category WHERE parent_category_id = :parentId", nativeQuery = true)
-    List<Category> findImmediateChildrenNative(@Param("parentId") Long parentId);
 }

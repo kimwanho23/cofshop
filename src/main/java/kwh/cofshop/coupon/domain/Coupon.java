@@ -91,18 +91,4 @@ public class Coupon {
     public boolean isLimitedQuantity() {
         return this.couponCount != null;
     }
-
-    public void updateCouponCount(int couponCount) {
-        this.couponCount = couponCount;
-    }
-
-/*    public void decreaseCouponCount() {
-        if (this.couponCount == null)
-            return; // 무한 수량일 시 아무것도 하지 않음.
-        if (this.couponCount <= 0) {
-            throw new BusinessException(BusinessErrorCode.COUPON_RUN_OUT); // 쿠폰 소진
-        }
-        this.couponCount -= 1;
-    }*/
-
 }

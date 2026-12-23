@@ -61,23 +61,6 @@ public class JwtTokenProvider {
         return new UsernamePasswordAuthenticationToken(principal, "", authorities);
     }
 
-    public Authentication getAuthenticationByRefreshToken(String refreshToken) {
-        Claims claims = getClaims(refreshToken);
-        Long memberId = claims.get("memberId", Long.class);
-
-        CustomUserDetails principal = CustomUserDetails.builder()
-                .id(memberId)
-                .email(claims.getSubject())
-                .authorities(List.of())
-                .build();
-
-        return new UsernamePasswordAuthenticationToken(principal, "", List.of());
-    }
-
-    public Long getTokenExpirationTime(String token) {
-        return getClaims(token).getExpiration().getTime();
-    }
-
     public Claims getClaims(String accessToken) {
         try {
             return jwtParser.parseClaimsJws(accessToken).getBody();
@@ -158,10 +141,6 @@ public class JwtTokenProvider {
 
     public Long getMemberId(String token) {
         return getClaims(token).get("memberId", Long.class);
-    }
-
-    public String getSubject(String token) {
-        return getClaims(token).getSubject();
     }
 
     public boolean validateToken(String token) {

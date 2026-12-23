@@ -2,7 +2,6 @@ package kwh.cofshop.cart.repository.custom;
 
 import com.querydsl.core.types.Projections;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import kwh.cofshop.cart.domain.CartItem;
 import kwh.cofshop.cart.domain.QCartItem;
 import kwh.cofshop.cart.dto.response.CartItemResponseDto;
 import kwh.cofshop.item.domain.QItem;
@@ -11,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
@@ -61,20 +59,5 @@ public class CartItemRepositoryImpl implements CartItemRepositoryCustom {
                 .delete(cartItem)
                 .where(cartItem.cart.id.eq(cartId))
                 .execute();
-    }
-
-    @Override
-    public Optional<CartItem> findByItemAndOptionAndCart(Long itemId, Long optionId, Long cartId) {
-        QCartItem cartItem = QCartItem.cartItem;
-
-        return Optional.ofNullable(
-                queryFactory.selectFrom(cartItem)
-                        .where(
-                                cartItem.item.id.eq(itemId),
-                                cartItem.itemOption.id.eq(optionId),
-                                cartItem.cart.id.eq(cartId)
-                        )
-                        .fetchOne()
-        );
     }
 }

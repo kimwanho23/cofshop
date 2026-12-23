@@ -42,11 +42,6 @@ public class CartItem {
         this.itemOption = itemOption;
     }
 
-    // 수량 증가
-    public void addQuantity(int additionalQuantity) {
-        this.quantity += additionalQuantity;
-    }
-
     // Cart 설정 (양방향 연관관계)
     protected void setCart(Cart cart) {
         this.cart = cart;

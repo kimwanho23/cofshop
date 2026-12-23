@@ -10,7 +10,5 @@ import java.util.List;
 @Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long>, ChatMessageRepositoryCustom {
 
-    List<ChatMessage> findAllByMessageGroupId(String groupId);
-
     List<ChatMessage> findAllByMessageGroupIdAndSender_IdAndChatRoom_Id(String groupId, Long senderId, Long roomId);
 }

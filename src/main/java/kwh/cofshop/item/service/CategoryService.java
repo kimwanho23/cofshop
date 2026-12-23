@@ -11,7 +11,6 @@ import kwh.cofshop.item.mapper.CategoryMapper;
 import kwh.cofshop.item.repository.CategoryRepository;
 import kwh.cofshop.item.repository.ItemCategoryRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +18,6 @@ import java.util.*;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
@@ -80,11 +78,6 @@ public class CategoryService {
         List<CategoryResponseDto> childCategories = categoryRepository.findChildCategoryResponses(categoryId);
         childCategories.forEach(child -> child.setChildren(new ArrayList<>()));
         return childCategories;
-    }
-
-
-    public boolean hasChildCategory(Long categoryId) {
-        return categoryRepository.existsByParentCategoryId(categoryId);
     }
 
 

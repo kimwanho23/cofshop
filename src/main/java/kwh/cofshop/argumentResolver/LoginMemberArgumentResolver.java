@@ -77,9 +77,6 @@ public class LoginMemberArgumentResolver implements HandlerMethodArgumentResolve
         if (status == JwtTokenProvider.TokenStatus.EXPIRED) {
             return new UnauthorizedRequestException(UnauthorizedErrorCode.TOKEN_EXPIRED);
         }
-        if (status != JwtTokenProvider.TokenStatus.INVALID) {
-            jwtTokenProvider.isAccessToken(token);
-        }
 
         return new UnauthorizedRequestException(UnauthorizedErrorCode.TOKEN_INVALID);
     }

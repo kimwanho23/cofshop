@@ -16,7 +16,6 @@ import kwh.cofshop.security.service.RefreshTokenService;
 import kwh.cofshop.security.token.JwtTokenProvider;
 import kwh.cofshop.security.userdetails.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -32,7 +31,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 // Member ID, PASSWORD -> user validation
-@Slf4j
 @RequiredArgsConstructor
 public class CustomLoginFilter extends UsernamePasswordAuthenticationFilter {
 

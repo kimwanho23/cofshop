@@ -91,12 +91,6 @@ public class Item extends BaseEntity {
         this.itemState = itemState;
     }
 
-    // 평균 평점과 리뷰 개수 업데이트 메서드 (스케줄링 과정에서 정합성 유지)
-    public void updateReviewStats(double averageRating, long reviewCount) {
-        this.averageRating = averageRating;
-        this.reviewCount = reviewCount;
-    }
-
     // 리뷰 등록 시 평점 변화
     public void addReviewRating(Long rating) {
         this.averageRating = (this.averageRating * this.reviewCount + rating) / (this.reviewCount + 1);

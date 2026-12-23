@@ -8,13 +8,11 @@ import kwh.cofshop.security.cookie.RefreshTokenCookiePolicy;
 import kwh.cofshop.security.service.RefreshTokenService;
 import kwh.cofshop.security.token.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-@Slf4j
 @RequiredArgsConstructor
 public class CustomLogoutFilter extends OncePerRequestFilter {
 

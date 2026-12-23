@@ -77,10 +77,4 @@ public class ChatRoom extends BaseTimeEntity {
         this.agent = agent;
         this.chatRoomStatus = ChatRoomStatus.IN_PROGRESS; // 상담 진행 중으로 변경, 이 상태에서 다른 상담사와 연결할 수 없다
     }
-
-    public void removeAgent() {
-        this.agent = null;
-    }
-
-
 }

@@ -4,7 +4,6 @@ import kwh.cofshop.coupon.domain.CouponState;
 import kwh.cofshop.coupon.domain.MemberCoupon;
 import kwh.cofshop.coupon.dto.response.MemberCouponResponseDto;
 import kwh.cofshop.coupon.repository.custom.MemberCouponRepositoryCustom;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -31,9 +30,6 @@ public interface MemberCouponRepository extends JpaRepository<MemberCoupon, Long
             where mc.member.id = :memberId
             """)
     List<MemberCouponResponseDto> findResponseByMemberId(@Param("memberId") Long memberId);
-
-    @EntityGraph(attributePaths = {"member", "coupon"})
-    List<MemberCoupon> findByMemberId(Long memberId);
 
     boolean existsByMember_IdAndCoupon_Id(Long memberId, Long couponId);
 

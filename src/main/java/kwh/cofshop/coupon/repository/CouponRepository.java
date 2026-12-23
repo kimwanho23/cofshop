@@ -20,9 +20,6 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
 
     List<CouponReadProjection> findAllProjectedBy();
 
-    List<Coupon> findByValidToBeforeAndState(LocalDate date, CouponState state);
-
-
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Coupon c SET c.state = :expiredState WHERE c.validTo < :now AND c.state = :availableState")
     int bulkExpireCoupons(@Param("now") LocalDate now,

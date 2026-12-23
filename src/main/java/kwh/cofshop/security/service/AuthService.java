@@ -11,7 +11,6 @@ import kwh.cofshop.security.cookie.RefreshTokenCookiePolicy;
 import kwh.cofshop.security.dto.TokenResponseDto;
 import kwh.cofshop.security.token.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
@@ -19,7 +18,6 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class AuthService {
     private final RefreshTokenService refreshTokenService;
     private final JwtTokenProvider jwtTokenProvider;
